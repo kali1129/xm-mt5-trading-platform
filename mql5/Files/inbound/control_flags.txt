@@ -1,0 +1,5 @@
+timestamp=2026-04-03T23:49:38.420095+00:00
+allow_new_entries=true
+close_only=false
+kill_switch=false
+operator_note=mode=paper

@@ -1,0 +1,63 @@
+# Deprecated compatibility file.
+# Runtime control-plane loading now uses config/control-center.yaml and LOCAL_CONTROL_*.
+# Keep this file only for historical reference during decoupling.
+openclaw_control:
+  enabled: true
+  deployment:
+    # The local OpenClaw Gateway should use this workspace name when routing
+    # operator commands into this repository.
+    workspace: xm-mt5-trading-platform
+    # Keep the repo root local to this checked-out repository.
+    repo_root: .
+    # This command center is intended for local-only supervised operation.
+    local_only: true
+  auth:
+    # The gateway sends the raw token. The command center compares its SHA-256
+    # hash to the value loaded from this environment variable.
+    token_sha256_env: OPENCLAW_CONTROL_TOKEN_SHA256
+    allowed_requesters:
+      - ops-supervisor
+      - telegram-operator
+    allowed_channels:
+      - openclaw-gateway
+      - local-cli
+      - telegram-bot
+  policy:
+    approval_ttl_minutes: 15
+    sensitive_commands:
+      - /start-demo
+      - /stop
+      - /pause
+      - /resume
+      - /approve-reconcile
+      - /export-audit
+    recent_decisions_limit: 10
+    export_limit: 200
+  connectivity:
+    # The local OpenClaw Gateway should refresh this heartbeat file so startup
+    # checks can verify control-plane availability without affecting execution.
+    heartbeat_file: data/openclaw_control/gateway_heartbeat.json
+    heartbeat_stale_after_seconds: 120
+    degraded_mode: LOCAL_RUNTIME_ONLY
+  state:
+    state_dir: data/openclaw_control
+    process_state_file: data/openclaw_control/process_state.json
+    reconciliation_approval_log: data/openclaw_control/reconciliation_approvals.jsonl
+    default_baseline_file: data/demo_validation/restart_baseline.json
+  audit:
+    command_audit_log: logs/control_center/command_center_audit.jsonl
+    export_dir: data/openclaw_control/exports
+  process:
+    start_demo:
+      # OpenClaw only starts the supervised local runtime command. It does not
+      # place trades or bypass the existing MT5/Python execution path.
+      executable: powershell
+      args:
+        - -ExecutionPolicy
+        - Bypass
+        - -File
+        - scripts/run_live.ps1
+      working_dir: .
+      mode_label: live_demo
+      startup_self_check_mode: live
+      stdout_log_path: logs/control_center/managed_demo_runtime.log

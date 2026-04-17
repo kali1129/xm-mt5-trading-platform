@@ -1,0 +1,184 @@
+app:
+  name: xm-mt5-trading-bot
+  mode: demo
+  timezone: UTC
+  demo_seed: 42
+  loop_interval_seconds: 1
+
+broker:
+  kind: paper
+  symbol: EURUSD
+  timeframe: M5
+  magic_number: 450001
+  mt5_path_env: XM_MT5_PATH
+  login_env: XM_MT5_LOGIN
+  password_env: XM_MT5_PASSWORD
+  server_env: XM_MT5_SERVER
+  max_deviation_points: 20
+
+strategy:
+  name: deterministic_momentum
+  fast_period: 5
+  slow_period: 20
+  min_signal_strength: 0.00005
+  allow_short: true
+  params: {}
+
+# Example baseline strategy selections:
+# strategy:
+#   name: ema_rsi_trend
+#   fast_period: 8
+#   slow_period: 21
+#   min_signal_strength: 0.0
+#   allow_short: true
+#   params:
+#     rsi_long_min: 55
+#     rsi_short_max: 45
+#     min_atr_pct: 0.00015
+#     max_spread_points: 22
+#     allowed_sessions: [LONDON, NEW_YORK]
+#
+# strategy:
+#   name: ensemble
+#   fast_period: 8
+#   slow_period: 21
+#   min_signal_strength: 0.0
+#   allow_short: true
+#   params:
+#     mode: consensus
+#     ema_rsi_trend:
+#       rsi_long_min: 55
+#       rsi_short_max: 45
+#     breakout_volatility:
+#       max_consolidation_atr_ratio: 3.0
+#       min_breakout_position_long: 0.9
+
+filters:
+  max_spread_points: 35
+  allowed_weekdays: [0, 1, 2, 3, 4]
+  start_hour_utc: 6
+  end_hour_utc: 21
+
+risk:
+  max_risk_per_trade_pct: 0.005
+  max_daily_loss_pct: 0.02
+  max_drawdown_pct: 0.08
+  default_daily_profit_target_usd: 25.0
+  default_daily_loss_limit_usd: 25.0
+  strategy_capital_usd: null
+  allowed_symbols: [EURUSD, XAUUSD]
+  max_open_positions: 1
+  stop_loss_pct: 0.002
+  default_stop_loss_atr_multiple: 1.5
+  reward_to_risk: 1.5
+  max_position_units: 100000
+  min_position_units: 1000
+  cooldown_after_loss_minutes: 30
+  max_consecutive_losses: 3
+  reduced_risk_mode: false
+  reduced_risk_factor: 0.5
+  kill_switch_enabled: true
+  kill_switch_file: data/kill_switch.flag
+  daily_pnl_state_file: data/daily_pnl_state.json
+  daily_stop_close_only_mode: true
+  max_symbol_exposure_units:
+    default: 100000
+    EURUSD: 100000
+    XAUUSD: 500
+  max_spread_points_by_symbol:
+    default: 35
+    EURUSD: 25
+    XAUUSD: 80
+  allowed_sessions_by_symbol:
+    default: [LONDON, NEW_YORK]
+    XAUUSD: [LONDON, NEW_YORK, US_CLOSE]
+  contract_size_by_symbol:
+    default: 100000
+    XAUUSD: 100
+  min_lot_by_symbol:
+    default: 0.01
+    XAUUSD: 0.01
+  max_lot_by_symbol:
+    default: 1.00
+    XAUUSD: 2.00
+  lot_step_by_symbol:
+    default: 0.01
+    XAUUSD: 0.01
+  min_stop_distance_price_by_symbol:
+    default: 0.0005
+    XAUUSD: 2.0
+  max_stop_distance_price_by_symbol:
+    default: 0.01
+    XAUUSD: 30.0
+
+# Example symbol overrides:
+# risk:
+#   max_spread_points_by_symbol:
+#     EURUSD: 20
+#     XAUUSD: 70
+#   allowed_sessions_by_symbol:
+#     EURUSD: [LONDON, NEW_YORK]
+#     XAUUSD: [LONDON, NEW_YORK, US_CLOSE]
+
+news:
+  enabled: true
+  stale_after_seconds: 900
+  block_high_impact_minutes_before: 30
+  block_high_impact_minutes_after: 30
+  reduce_medium_impact: true
+
+execution:
+  dry_run: false
+  comment_prefix: XM-BOT
+  bridge_inbound_dir_env: XM_MT5_BRIDGE_INBOUND
+  bridge_outbound_dir_env: XM_MT5_BRIDGE_OUTBOUND
+  bridge_inbound_dir: mql5/Files/inbound
+  bridge_outbound_dir: mql5/Files/outbound
+
+monitoring:
+  log_level_env: BOT_LOG_LEVEL
+  audit_db_path_env: BOT_AUDIT_DB_PATH
+  logs_dir: logs
+
+opportunity:
+  enabled: true
+  scan_interval_seconds: 5
+  min_opportunity_score: 0.55
+  min_signal_strength: 0.00005
+  min_rotation_score_advantage: 0.08
+  rotation_cooldown_seconds: 300
+  max_secondary_watch_symbols: 3
+  trend_weight: 0.24
+  volatility_weight: 0.12
+  session_weight: 0.08
+  news_context_weight: 0.18
+  risk_context_weight: 0.16
+  execution_health_weight: 0.14
+  spread_penalty_weight: 0.18
+  context_weak_penalty: 0.12
+  execution_health_penalty: 0.18
+  reconciliation_penalty: 0.12
+  open_position_focus_bias: 0.05
+
+integrations:
+  codex_maintenance_enabled_env: CODEX_MAINTENANCE_ENABLED
+  codex_model_name_env: CODEX_MODEL_NAME
+  local_control_enabled_env: LOCAL_CONTROL_ENABLED
+  telegram_enabled_env: TELEGRAM_NOTIFICATIONS_ENABLED
+  telegram_bot_token_env: TELEGRAM_BOT_TOKEN
+  telegram_chat_id_env: TELEGRAM_CHAT_ID
+  telegram_heartbeat_interval_seconds: 900
+  telegram_notification_mode: NORMAL
+  telegram_max_messages_per_hour_per_chat: 24
+  telegram_failover_cooldown_seconds: 1800
+  telegram_blocked_trade_cooldown_seconds: 1800
+  telegram_summary_cooldown_seconds: 1800
+  telegram_live_summary_cooldown_seconds: 3600
+  telegram_demo_summary_cooldown_seconds: 14400
+  telegram_paper_summary_cooldown_seconds: 14400
+  telegram_reconciliation_cooldown_seconds: 1800
+  telegram_panel_refresh_cooldown_seconds: 120
+  telegram_single_runtime_publisher: true
+  telegram_publisher_lease_seconds: 120
+  telegram_event_max_age_seconds: 1800
+  failover_policy_file: config/failover.yaml

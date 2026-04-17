@@ -1,0 +1,152 @@
+analysis_profiles:
+  enabled: true
+  runtime:
+    loop_interval_seconds: 30
+    heartbeat_stale_after_seconds: 120
+    state_dir: data/analysis_agents/state
+    control_dir: data/analysis_agents/control
+    event_bus_path: data/analysis_agents/agent_events.jsonl
+    audit_log_path: logs/control_center/local_agents_audit.jsonl
+    log_sample_limit: 50
+    launcher_dir: .codex-agents
+  default_chain:
+    - market_watch
+    - news_scan
+    - macro_window
+    - anomaly_check
+    - log_review
+    - pretrade_context
+    - spread_watch
+    - reconcile_watch
+    - risk_review
+    - session_watch
+  defaults:
+    enabled: true
+    timeout_seconds: 2.0
+    skip_gate: ALLOW
+    missing_input_gate: ALLOW
+    timeout_gate: REVIEW
+    error_gate: REVIEW
+    impact_level: low
+    holding_window:
+      min_holding_minutes: 5
+      max_holding_minutes: 90
+      preferred_holding_window_minutes: 30
+      time_based_exit_enabled: true
+      session_end_exit_enabled: true
+      volatility_exit_enabled: false
+  profiles:
+    market_watch:
+      required_inputs: [market_data]
+      holding_window:
+        min_holding_minutes: 5
+        max_holding_minutes: 60
+        preferred_holding_window_minutes: 20
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: true
+      params:
+        review_quote_age_seconds: 90
+        block_quote_age_seconds: 600
+        reduce_spread_points: 25
+        block_spread_points: 80
+    news_scan:
+      required_inputs: [headlines, relevant_headlines, stale_headlines]
+      holding_window:
+        min_holding_minutes: 10
+        max_holding_minutes: 120
+        preferred_holding_window_minutes: 45
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: false
+    macro_window:
+      required_inputs: [active_events]
+      holding_window:
+        min_holding_minutes: 5
+        max_holding_minutes: 45
+        preferred_holding_window_minutes: 15
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: false
+    anomaly_check:
+      required_inputs: [anomaly_signals]
+      missing_input_gate: ALLOW
+      holding_window:
+        min_holding_minutes: 5
+        max_holding_minutes: 30
+        preferred_holding_window_minutes: 10
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: true
+      params:
+        block_signals: [MT5_DISCONNECTED, BRIDGE_STALE, BROKER_STATE_DRIFT]
+        review_signals: [RECONCILIATION_PENDING, STARTUP_DEGRADED, NEWS_CONTEXT_STALE]
+    log_review:
+      required_inputs: [log_lines]
+      missing_input_gate: ALLOW
+      holding_window:
+        min_holding_minutes: 5
+        max_holding_minutes: 45
+        preferred_holding_window_minutes: 15
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: true
+      params:
+        block_keywords: [CRITICAL, TRACEBACK, FATAL]
+        review_keywords: [ERROR, REJECTED, TIMEOUT]
+    pretrade_context:
+      required_inputs: [context_age_seconds]
+      missing_input_gate: REVIEW
+      holding_window:
+        min_holding_minutes: 5
+        max_holding_minutes: 90
+        preferred_holding_window_minutes: 30
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: false
+      params:
+        max_context_age_seconds: 900
+    spread_watch:
+      required_inputs: [market_data]
+      holding_window:
+        min_holding_minutes: 5
+        max_holding_minutes: 40
+        preferred_holding_window_minutes: 15
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: true
+      params:
+        reduce_spread_points: 25
+        block_spread_points: 80
+    reconcile_watch:
+      required_inputs: [operational_state]
+      holding_window:
+        min_holding_minutes: 5
+        max_holding_minutes: 60
+        preferred_holding_window_minutes: 20
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: false
+      params:
+        pending_review_threshold: 3
+        deferred_review_threshold: 2
+    risk_review:
+      required_inputs: [operational_state]
+      holding_window:
+        min_holding_minutes: 10
+        max_holding_minutes: 90
+        preferred_holding_window_minutes: 30
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: true
+      params:
+        reduce_after_losses: 2
+    session_watch:
+      required_inputs: [operational_state]
+      holding_window:
+        min_holding_minutes: 5
+        max_holding_minutes: 120
+        preferred_holding_window_minutes: 25
+        time_based_exit_enabled: true
+        session_end_exit_enabled: true
+        volatility_exit_enabled: false

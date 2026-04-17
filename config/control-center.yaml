@@ -1,0 +1,90 @@
+local_control:
+  enabled: true
+  deployment:
+    workspace: xm-mt5-trading-platform
+    repo_root: .
+    local_only: true
+  auth:
+    required: false
+    token_sha256_env: LOCAL_CONTROL_TOKEN_SHA256
+    allowed_requesters:
+      - ops-supervisor
+      - telegram-operator
+      - autostart-service
+    allowed_channels:
+      - local-gateway
+      - local-cli
+      - telegram-bot
+  policy:
+    approval_ttl_minutes: 15
+    sensitive_commands:
+      - /start-demo
+      - /stop
+      - /pause
+      - /resume
+      - /set-daily-target
+      - /set-daily-loss-limit
+      - /enable-trading-today
+      - /disable-trading-today
+      - /set-allowed-symbols-today
+      - /set-mode-paper
+      - /set-mode-demo
+      - /set-mode-real
+      - /approve-reconcile
+      - /export-audit
+    recent_decisions_limit: 10
+    export_limit: 200
+  connectivity:
+    gateway_enabled: false
+    heartbeat_file: data/control_center/gateway_heartbeat.json
+    heartbeat_stale_after_seconds: 120
+    degraded_mode: LOCAL_RUNTIME_ONLY
+  state:
+    state_dir: data/control_center
+    process_state_file: data/control_center/process_state.json
+    reconciliation_approval_log: data/control_center/reconciliation_approvals.jsonl
+    default_baseline_file: data/demo_validation/restart_baseline.json
+    runtime_mode_state_file: data/control_center/runtime_mode_state.json
+    autostart_state_file: data/control_center/autostart_status.json
+  runtime_modes:
+    default_mode: DEMO
+  real_mode_unlock:
+    unlock_file: data/control_center/real_mode.unlock
+    unlock_env: LOCAL_CONTROL_REAL_MODE_UNLOCK
+  audit:
+    command_audit_log: logs/control_center/command_center_audit.jsonl
+    export_dir: data/control_center/exports
+  process:
+    start_paper:
+      executable: powershell
+      args:
+        - -ExecutionPolicy
+        - Bypass
+        - -File
+        - scripts/run_paper.ps1
+      working_dir: .
+      mode_label: PAPER
+      startup_self_check_mode: paper
+      stdout_log_path: logs/control_center/managed_paper_runtime.log
+    start_demo:
+      executable: powershell
+      args:
+        - -ExecutionPolicy
+        - Bypass
+        - -File
+        - scripts/run_live.ps1
+      working_dir: .
+      mode_label: DEMO
+      startup_self_check_mode: live
+      stdout_log_path: logs/control_center/managed_demo_runtime.log
+    start_real:
+      executable: powershell
+      args:
+        - -ExecutionPolicy
+        - Bypass
+        - -File
+        - scripts/run_live.ps1
+      working_dir: .
+      mode_label: REAL
+      startup_self_check_mode: live
+      stdout_log_path: logs/control_center/managed_real_runtime.log

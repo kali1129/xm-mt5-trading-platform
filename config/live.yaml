@@ -1,0 +1,113 @@
+app:
+  mode: live
+  loop_interval_seconds: 5
+
+broker:
+  kind: mt5
+  # EA en MT5 corre en gráfico BTCUSD M5 — el bot opera en ese activo
+  symbol: BTCUSD
+  timeframe: M1
+  max_deviation_points: 500
+
+# Estrategia EMA/RSI para BTCUSD M5
+# RSI 55/45 exige tendencia confirmada antes de entrar
+# Filtros de volatilidad para no entrar en mercado muerto o explosivo
+strategy:
+  name: ema_rsi_trend
+  fast_period: 8
+  slow_period: 21
+  allow_short: true
+  min_signal_strength: 0.10
+  params:
+    rsi_long_min: 55
+    rsi_short_max: 45
+    # ATR mínimo para evitar mercado dormido
+    min_atr_pct: 0.0002
+    # BTCUSD spread típico ~5000 pts, máximo permitido 7000
+    max_spread_points: 7000
+    # BTC opera bien en todas las sesiones principales
+    allowed_sessions: [ASIA, LONDON, NEW_YORK, US_CLOSE]
+    # Evita entrar en mercado plano
+    min_rolling_volatility: 0.0003
+    # Evita entrar en explosión de volatilidad (breakout agotado)
+    max_rolling_volatility: 0.02
+    # Exige separación entre EMAs para confirmar tendencia
+    min_normalized_gap: 0.0001
+
+filters:
+  # BTCUSD spread máximo absoluto
+  max_spread_points: 8000
+  allowed_weekdays: [0, 1, 2, 3, 4, 5, 6]  # BTC opera 24/7
+  start_hour_utc: 0
+  end_hour_utc: 23
+
+risk:
+  # ── Risk Architecture v2 ──────────────────────────────────────────────────
+  # max_risk_per_trade_pct : 2% ($2 on $100 balance)
+  # max_daily_loss_pct     : 10% ($10) → kill switch, halt all slots
+  # reward_to_risk         : 2.0 (min enforced by slot_groups.py at 1.8)
+  # trailing_stop          : activates at 1:1 profit, locks to 1:2
+  # ─────────────────────────────────────────────────────────────────────────
+  max_risk_per_trade_pct: 0.02
+  max_daily_loss_pct: 0.10        # 10% daily loss → kill switch
+  max_drawdown_pct: 0.15          # 15% from peak → hard stop
+  stop_loss_pct: 0.002     # Fallback: 0.2% of price → ~$148 on BTCUSD@74000
+  default_stop_loss_atr_multiple: 1.5
+  reward_to_risk: 2.0             # enforced minimum 1.8 in slot_groups.py
+  cooldown_after_loss_minutes: 10
+  max_consecutive_losses: 3
+  min_signal_conviction: 0.10
+  daily_stop_close_only_mode: false
+  allowed_symbols: [BTCUSD, XAUUSD, EURUSD]
+  min_position_units: 1
+  max_position_units: 1
+  max_symbol_exposure_units:
+    EURUSD: 100000
+    XAUUSD: 100
+    BTCUSD: 1
+  max_spread_points_by_symbol:
+    EURUSD: 30
+    XAUUSD: 200
+    BTCUSD: 8000
+  allowed_sessions_by_symbol:
+    EURUSD: [LONDON, NEW_YORK]
+    XAUUSD: [LONDON, NEW_YORK, US_CLOSE]
+    BTCUSD: [ASIA, LONDON, NEW_YORK, US_CLOSE]
+  contract_size_by_symbol:
+    EURUSD: 100000
+    XAUUSD: 100
+    BTCUSD: 1
+  min_lot_by_symbol:
+    EURUSD: 0.01
+    XAUUSD: 0.01
+    BTCUSD: 0.01
+  max_lot_by_symbol:
+    EURUSD: 1.00
+    XAUUSD: 2.00
+    BTCUSD: 1.00
+  lot_step_by_symbol:
+    EURUSD: 0.01
+    XAUUSD: 0.01
+    BTCUSD: 0.01
+  min_stop_distance_price_by_symbol:
+    EURUSD: 0.0005
+    XAUUSD: 0.5
+    BTCUSD: 20.0
+  max_stop_distance_price_by_symbol:
+    EURUSD: 0.01
+    XAUUSD: 50.0
+    BTCUSD: 3000.0
+
+opportunity:
+  scan_interval_seconds: 5
+  min_opportunity_score: 0.50
+  min_signal_strength: 0.10
+  min_rotation_score_advantage: 0.15
+  rotation_cooldown_seconds: 300
+  max_secondary_watch_symbols: 2
+
+execution:
+  dry_run: false
+
+monitoring:
+  logs_dir: logs/live

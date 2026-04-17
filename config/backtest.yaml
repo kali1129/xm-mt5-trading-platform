@@ -1,0 +1,36 @@
+app:
+  mode: backtest
+
+broker:
+  kind: paper
+
+execution:
+  dry_run: true
+
+monitoring:
+  logs_dir: logs/backtest
+
+backtest:
+  data_source: synthetic
+  symbol: EURUSD
+  timeframe: M5
+  bars: 600
+  start: 2024-01-02T08:00:00+00:00
+  end: 2024-01-05T20:00:00+00:00
+  start_price: 1.1000
+  output_dir: reports/backtests/eurusd_m5
+  parameter_group_name: baseline-eurusd-m5
+  force_close_at_end: true
+  slippage:
+    base_points: 1.0
+    spread_weight: 0.5
+    range_weight: 0.2
+    max_points: 12.0
+  commission:
+    per_lot: 0.0
+    minimum_per_side: 0.0
+  walk_forward:
+    enabled: true
+    window_size: 180
+    step_size: 90
+    test_window_size: 90

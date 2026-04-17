@@ -1,0 +1,70 @@
+news:
+  approved_sources:
+    - rss_primary
+    - calendar_primary
+    - manual_ops
+  sources:
+    - type: json_file
+      source_name: rss_primary
+      path: data/news/rss_primary.json
+    - type: json_file
+      source_name: manual_ops
+      path: data/news/manual_ops.json
+  collector:
+    lookback_minutes: 180
+    per_source_limit: 50
+  staleness:
+    headline_stale_after_minutes: 90
+  validity:
+    allow_minutes: 15
+    reduce_risk_minutes: 10
+    review_minutes: 5
+    block_minutes: 5
+    empty_news_minutes: 5
+  relevance:
+    minimum_score: 0.35
+  symbol_aliases:
+    BTCUSD: [btcusd, btc/usd, bitcoin, crypto, crypto risk, risk sentiment]
+    EURUSD: [eurusd, eur/usd, euro, dollar, fed, ecb]
+    GBPUSD: [gbpusd, gbp/usd, pound, sterling, boe, fed]
+    NAS100: [nas100, nasdaq, nq, tech stocks, growth stocks]
+    USDJPY: [usdjpy, usd/jpy, yen, boj, fed]
+    US30: [us30, dow, dow jones, industrials, us equities]
+    XAUUSD: [xauusd, xau, gold, bullion, real yields, fed]
+    XAGUSD: [xagusd, xag, silver, bullion]
+  asset_class_by_symbol:
+    BTCUSD: CRYPTO
+    EURUSD: FX
+    GBPUSD: FX
+    NAS100: INDICES
+    USDJPY: FX
+    US30: INDICES
+    XAUUSD: METALS
+    XAGUSD: METALS
+  macro_theme_keywords:
+    inflation: [inflation, cpi, pce, prices]
+    rates: [rate, rates, fomc, ecb, boj, boe, hawkish, dovish]
+    labor: [jobs, nfp, employment, payrolls, wages]
+    growth: [gdp, pmi, manufacturing, services, recession]
+    geopolitics: [war, sanctions, tariff, election, conflict]
+    metals: [gold, silver, xau, xag, bullion]
+  macro_themes_by_symbol:
+    BTCUSD: [rates, growth, geopolitics]
+    EURUSD: [inflation, rates, labor, growth]
+    GBPUSD: [inflation, rates, labor, growth]
+    NAS100: [rates, growth, labor]
+    USDJPY: [inflation, rates, growth]
+    US30: [rates, growth, labor]
+    XAUUSD: [rates, inflation, geopolitics, metals]
+    XAGUSD: [rates, growth, metals]
+  calendar:
+    events:
+      - event_id: us-nfp
+        title: US Nonfarm Payrolls
+        timestamp: 2026-01-09T13:30:00+00:00
+        impact_level: high
+        asset_classes: [FX, METALS]
+        macro_theme: labor
+        source: calendar_primary
+        window_before_minutes: 30
+        window_after_minutes: 30

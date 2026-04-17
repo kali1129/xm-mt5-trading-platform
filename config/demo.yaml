@@ -1,0 +1,15 @@
+app:
+  mode: demo
+  loop_interval_seconds: 0
+
+broker:
+  kind: paper
+
+execution:
+  dry_run: true
+
+news:
+  enabled: true
+
+monitoring:
+  logs_dir: logs/demo

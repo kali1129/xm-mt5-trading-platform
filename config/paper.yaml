@@ -1,0 +1,31 @@
+app:
+  mode: paper
+
+broker:
+  kind: paper
+
+execution:
+  dry_run: true
+
+monitoring:
+  logs_dir: logs/paper
+
+paper:
+  data_source: synthetic
+  symbols: [EURUSD, XAUUSD]
+  timeframe: M5
+  bars: 240
+  start: 2024-01-02T08:00:00+00:00
+  output_dir: reports/paper/default
+  initial_balance: 10000.0
+  start_prices:
+    EURUSD: 1.1000
+    XAUUSD: 2300.0
+  slippage:
+    base_points: 1.0
+    spread_weight: 0.5
+    range_weight: 0.2
+    max_points: 10.0
+  commission:
+    per_lot: 0.0
+    minimum_per_side: 0.0

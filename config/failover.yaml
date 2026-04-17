@@ -1,0 +1,104 @@
+policy:
+  default_mode: REVIEW_REQUIRED
+  critical_context_required_for_new_entries: true
+  stale_request_after_seconds: 20
+  audit_log_path: logs/llm_failover_audit.jsonl
+  queue_dir: data/llm_context_queue/pending
+  reason_modes:
+    RATE_LIMIT: QUEUE_CONTEXT_ANALYSIS
+    TIMEOUT: REVIEW_REQUIRED
+    UNAVAILABLE: NO_NEW_TRADES
+    MALFORMED_RESPONSE: REVIEW_REQUIRED
+    STALE_REQUEST: NO_NEW_TRADES
+    UNKNOWN_ERROR: REVIEW_REQUIRED
+    CODEX_UNAVAILABLE: NO_NEW_TRADES
+    NEWS_COLLECTOR_UNAVAILABLE: NO_NEW_TRADES
+    MT5_DISCONNECTED: PAUSE_SERVICE
+    STALE_BRIDGE_MESSAGES: NO_NEW_TRADES
+    REPEATED_RECONCILIATION_PENDING: MANAGE_OPEN_POSITIONS_ONLY
+    REPEATED_RECONCILIATION_DEFERRED: MANAGE_OPEN_POSITIONS_ONLY
+    TELEGRAM_CONTROL_UNAVAILABLE: QUANT_ONLY
+    STARTUP_SELF_CHECK_DEGRADED: REVIEW_REQUIRED
+    DUPLICATE_RUNTIME_PROCESSES: PAUSE_SERVICE
+    LOCAL_CONTROL_PLANE_DEGRADED: REVIEW_REQUIRED
+    LOCAL_CONTROL_AUTH_UNAVAILABLE: REVIEW_REQUIRED
+  thresholds:
+    reconciliation_pending_threshold: 3
+    reconciliation_deferred_threshold: 2
+    duplicate_runtime_process_threshold: 2
+  backoff:
+    max_attempts: 2
+    initial_delay_seconds: 1.0
+    multiplier: 2.0
+    max_delay_seconds: 10.0
+    retryable_reason_codes:
+      - RATE_LIMIT
+      - TIMEOUT
+
+# ---------------------------------------------------------------------------
+# Codex slot-pool failover
+# ---------------------------------------------------------------------------
+# Manages N rotating Codex slots.  When one slot is rate-limited, the
+# controller rotates to the next available slot automatically.  When ALL
+# slots are exhausted, the live-context request is queued to disk
+# (OpenClaw-style pending/acked/failed layout) and a QUEUE_CONTEXT_ANALYSIS
+# failover decision is returned so the bot keeps managing open positions
+# while blocking new entries.
+#
+# drain_queue() can be called by a scheduled task or the operator to replay
+# queued requests once slots recover (soonest_recovery_seconds tells you
+# how long to wait).
+# ---------------------------------------------------------------------------
+codex_slots:
+  # Number of independent Codex slots to rotate across.
+  # Each slot tracks its own rate-limit cooldown independently.
+  slot_count: 3
+
+  # How long (seconds) a slot stays rate-limited before becoming available.
+  # Align with Codex CLI / API rate-limit window (default: 60s).
+  slot_cooldown_seconds: 60.0
+
+  # Conservative default when no reason_mode matches.
+  default_mode: QUEUE_CONTEXT_ANALYSIS
+
+  # Block new entries if the request is older than this before dispatch.
+  stale_request_after_seconds: 30
+
+  # If true, force REVIEW_REQUIRED for new-trade requests when any
+  # context-critical reason code is present, even if the mapped mode
+  # would otherwise allow trading.
+  critical_context_required_for_new_entries: true
+
+  # OpenClaw-style queue root.  Subdirectories pending/ acked/ failed/
+  # are created automatically.
+  queue_root: data/codex_context_queue
+
+  # Audit log for slot failover events.
+  audit_log_path: logs/codex_slot_failover_audit.jsonl
+
+  # Maximum delivery attempts before a queued request is moved to failed/.
+  max_delivery_attempts: 3
+
+  # Purge pending requests from the queue after this many seconds.
+  stale_queue_purge_after_seconds: 300.0
+
+  # Reason-code → failover-mode mapping for Codex-specific errors.
+  reason_modes:
+    CODEX_RATE_LIMIT: QUEUE_CONTEXT_ANALYSIS
+    CODEX_TIMEOUT: REVIEW_REQUIRED
+    CODEX_UNAVAILABLE: NO_NEW_TRADES
+    CODEX_TRANSPORT_UNAVAILABLE: NO_NEW_TRADES
+    CODEX_TRANSPORT_ERROR: REVIEW_REQUIRED
+    CODEX_RESPONSE_INVALID: REVIEW_REQUIRED
+    ALL_SLOTS_EXHAUSTED: QUEUE_CONTEXT_ANALYSIS
+    STALE_REQUEST: NO_NEW_TRADES
+
+  # Backoff used for non-rate-limit retryable errors (e.g. transient timeouts)
+  # before giving up and applying a failover decision.
+  backoff:
+    max_attempts: 2
+    initial_delay_seconds: 1.0
+    multiplier: 2.0
+    max_delay_seconds: 8.0
+    retryable_reason_codes:
+      - CODEX_TIMEOUT
