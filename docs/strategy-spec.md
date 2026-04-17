@@ -1,35 +1,35 @@
-# Strategy Specification
+# Especificación de Estrategia
 
-## Purpose
+## Propósito
 
-The strategy layer converts feature snapshots into deterministic directional signals. It does not size positions, set portfolio limits, or place trades.
+La capa de estrategia convierte instantáneas de características en señales direccionales deterministas. No dimensiona posiciones, no establece límites de portafolio ni coloca operaciones.
 
-## Strategy Contract
+## Contrato de Estrategia
 
-Each strategy returns:
+Cada estrategia devuelve:
 
 - `LONG`
 - `SHORT`
 - `FLAT`
 
-Each decision also includes:
+Cada decisión también incluye:
 
-- rationale codes
-- `confidence_info` for logging only
+- códigos de justificación
+- `confidence_info` solo para registro
 
-The strategy output is converted into the existing signal contract before it reaches the risk engine.
+La salida de la estrategia se convierte en el contrato de señal existente antes de llegar al motor de riesgo.
 
-## Shared Design Rules
+## Reglas de Diseño Compartidas
 
-- no look-ahead bias
-- same core logic in live, paper, and backtest modes
-- explicit feature requirements
-- deterministic output from the same input snapshot
-- return `FLAT` when required features are missing or invalid
+- sin sesgo de anticipación
+- misma lógica central en modos live, paper y backtest
+- requisitos de características explícitos
+- salida determinista de la misma instantánea de entrada
+- devuelve `FLAT` cuando las características requeridas faltan o no son válidas
 
-## Feature Inputs
+## Entradas de Características
 
-The baseline strategies use the shared feature pipeline. Common inputs include:
+Las estrategias de línea base usan el pipeline de características compartido. Las entradas comunes incluyen:
 
 - `fast_ema`
 - `slow_ema`
@@ -41,47 +41,47 @@ The baseline strategies use the shared feature pipeline. Common inputs include:
 - `breakout_position`
 - `spread_points`
 - `spread_zscore`
-- session labels
-- candle structure features
-- short-horizon momentum features
+- etiquetas de sesión
+- características de estructura de vela
+- características de momentum de horizonte corto
 
-## Strategy Flow
+## Flujo de Estrategia
 
-1. Build a `FeatureSnapshot` from normalized bars.
-2. Validate snapshot freshness and required features.
-3. Apply strategy-local gating such as session or spread rules.
-4. Evaluate deterministic directional logic.
-5. Emit a bounded strategy decision.
-6. Convert the decision to the shared signal contract for the risk engine.
+1. Construye un `FeatureSnapshot` a partir de barras normalizadas.
+2. Valida la frescura de la instantánea y las características requeridas.
+3. Aplica el bloqueo local de estrategia como reglas de sesión o spread.
+4. Evalúa la lógica direccional determinista.
+5. Emite una decisión de estrategia acotada.
+6. Convierte la decisión al contrato de señal compartido para el motor de riesgo.
 
-## Implemented Strategies
+## Estrategias Implementadas
 
 ### `deterministic_momentum`
 
-This is the repository's current default starter strategy. It is intentionally simple and is primarily useful for smoke tests, demo mode, and integration wiring.
+Esta es la estrategia inicial predeterminada actual del repositorio. Es intencionalmente simple y es principalmente útil para pruebas de humo, modo demo e integración de cableado.
 
-Responsibilities:
+Responsabilidades:
 
-- provide a stable baseline signal path
-- keep integration behavior predictable
-- avoid reliance on external context or complex pattern logic
+- proporcionar una ruta de señal de línea base estable
+- mantener el comportamiento de integración predecible
+- evitar la dependencia del contexto externo o la lógica de patrones complejos
 
 ### `ema_rsi_trend`
 
-Source:
+Fuente:
 
 - `src/strategies/ema_rsi_trend.py`
 
-Rules:
+Reglas:
 
-- long bias when fast EMA is above slow EMA
-- short bias when fast EMA is below slow EMA
-- RSI must confirm direction
-- ATR filter avoids dead markets
-- spread must remain below a configured maximum
-- session label must be in the allowed set
+- sesgo largo cuando la EMA rápida está por encima de la EMA lenta
+- sesgo corto cuando la EMA rápida está por debajo de la EMA lenta
+- el RSI debe confirmar la dirección
+- el filtro ATR evita mercados muertos
+- el spread debe permanecer por debajo del máximo configurado
+- la etiqueta de sesión debe estar en el conjunto permitido
 
-Typical rationale codes:
+Códigos de justificación típicos:
 
 - `EMA_BULLISH`
 - `EMA_BEARISH`
@@ -91,28 +91,28 @@ Typical rationale codes:
 - `SPREAD_OK`
 - `SESSION_BLOCKED`
 
-Tradeoffs:
+Compensaciones:
 
-- simple and interpretable
-- less adaptive than regime-specific logic
-- intentionally returns `FLAT` in ambiguous conditions
+- simple e interpretable
+- menos adaptable que la lógica específica de régimen
+- devuelve intencionalmente `FLAT` en condiciones ambiguas
 
 ### `breakout_volatility`
 
-Source:
+Fuente:
 
 - `src/strategies/breakout_volatility.py`
 
-Rules:
+Reglas:
 
-- detect recent consolidation using breakout range relative to ATR
-- require breakout location near the range edge
-- require rolling volatility confirmation
-- reject abnormal spread conditions
-- require allowed session conditions
-- require supporting candle-body structure and short-horizon momentum
+- detecta consolidación reciente usando el rango de ruptura relativo al ATR
+- requiere ubicación de ruptura cerca del borde del rango
+- requiere confirmación de volatilidad continua
+- rechaza condiciones anormales de spread
+- requiere condiciones de sesión permitidas
+- requiere estructura de cuerpo de vela de apoyo y características de momentum de horizonte corto
 
-Typical rationale codes:
+Códigos de justificación típicos:
 
 - `CONSOLIDATION_READY`
 - `BREAKOUT_LONG_CONFIRMED`
@@ -121,26 +121,26 @@ Typical rationale codes:
 - `SPREAD_ABNORMAL`
 - `NO_CONSOLIDATION`
 
-Tradeoffs:
+Compensaciones:
 
-- useful for regime change detection
-- more sensitive to bar quality and spread anomalies
-- intentionally blocks already-expanded or noisy conditions
+- útil para la detección de cambio de régimen
+- más sensible a la calidad de la barra y las anomalías de spread
+- bloquea intencionalmente condiciones ya expandidas o ruidosas
 
 ### `ensemble`
 
-Source:
+Fuente:
 
 - `src/strategies/ensemble.py`
 
-Behavior:
+Comportamiento:
 
-- combines child strategies deterministically
-- supports consensus mode and weighted voting
-- returns `FLAT` on conflict
-- preserves child rationale codes with strategy prefixes
+- combina estrategias hijo de forma determinista
+- admite modo de consenso y votación ponderada
+- devuelve `FLAT` en conflicto
+- preserva los códigos de justificación hijo con prefijos de estrategia
 
-Typical rationale codes:
+Códigos de justificación típicos:
 
 - `ALL_STRATEGIES_FLAT`
 - `ENSEMBLE_CONFLICT`
@@ -148,14 +148,14 @@ Typical rationale codes:
 - `ENSEMBLE_LONG`
 - `ENSEMBLE_SHORT`
 
-Tradeoffs:
+Compensaciones:
 
-- useful for reducing false positives when children disagree
-- more conservative than any single child strategy
+- útil para reducir falsos positivos cuando los hijos no están de acuerdo
+- más conservador que cualquier estrategia hijo individual
 
-## Configuration Overview
+## Resumen de Configuración
 
-Strategy selection is configured in `config/base.yaml`:
+La selección de estrategia se configura en `config/base.yaml`:
 
 ```yaml
 strategy:
@@ -172,7 +172,7 @@ strategy:
     allowed_sessions: [LONDON, NEW_YORK]
 ```
 
-For the ensemble:
+Para el ensemble:
 
 ```yaml
 strategy:
@@ -187,34 +187,34 @@ strategy:
       max_consolidation_atr_ratio: 3.0
 ```
 
-## Operational Modes
+## Modos Operativos
 
-| Mode | Strategy Behavior |
+| Modo | Comportamiento de Estrategia |
 | --- | --- |
-| `demo` | Deterministic smoke validation using synthetic data |
-| `paper` | Same strategy logic as live without broker execution |
-| `backtest` | Same strategy logic on historical replay |
-| `live` | Same strategy logic on MT5 state-derived features |
+| `demo` | Validación de humo determinista usando datos sintéticos |
+| `paper` | Misma lógica de estrategia que live sin ejecución de broker |
+| `backtest` | Misma lógica de estrategia en reproducción histórica |
+| `live` | Misma lógica de estrategia en características derivadas del estado MT5 |
 
-## Testing Expectations
+## Expectativas de Prueba
 
-Strategy tests should confirm:
+Las pruebas de estrategia deben confirmar:
 
-- deterministic output for identical snapshots
-- correct handling of missing features
-- no future data dependency
-- correct spread and session blocking
-- expected rationale code emission
+- salida determinista para instantáneas idénticas
+- manejo correcto de características faltantes
+- sin dependencia de datos futuros
+- bloqueo correcto de spread y sesión
+- emisión de código de justificación esperado
 
-See:
+Consulta:
 
 - `tests/test_strategy.py`
 - `tests/test_strategies_baselines.py`
 - `tests/test_features.py`
 
-## Non-Goals
+## No-Objetivos
 
-- no machine learning in the baseline path
-- no direct risk control in strategies
-- no profit optimization claims
-- no parameter brute-force search inside live logic
+- sin aprendizaje automático en la ruta de línea base
+- sin control directo de riesgo en estrategias
+- sin afirmaciones de optimización de ganancias
+- sin búsqueda de fuerza bruta de parámetros dentro de la lógica live

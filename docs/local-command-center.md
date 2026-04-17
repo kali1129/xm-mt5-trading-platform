@@ -1,29 +1,29 @@
-# Local Command Center
+# Centro de Comandos Local
 
-## Purpose
+## Propósito
 
-The local command center is the internal operational control layer for supervised use of this repository.
+El centro de comandos local es la capa de control operativo interno para el uso supervisado de este repositorio.
 
-It replaces OpenClaw as a runtime dependency while preserving the existing trading authority boundaries:
+Reemplaza a OpenClaw como dependencia de runtime mientras preserva los límites de autoridad de trading existentes:
 
-- MT5 plus the EA remain the broker-facing execution path
-- Python strategy, news, and risk controls remain the decision path
-- the local command center only exposes bounded operational commands and read-only views
+- MT5 más el EA siguen siendo la ruta de ejecución orientada al broker
+- los controles de estrategia, noticias y riesgo de Python siguen siendo la ruta de decisión
+- el centro de comandos local solo expone comandos operativos acotados y vistas de solo lectura
 
-## Runtime Components
+## Componentes de Runtime
 
-| Module | Responsibility |
+| Módulo | Responsabilidad |
 | --- | --- |
-| `src/control/local_command_center.py` | Top-level facade for authenticated request handling and command audit recording |
-| `src/control/local_command_router.py` | Executes bounded operational commands and read-only queries |
-| `src/control/local_policy_guard.py` | Enforces strict parsing, auth, approval windows, and forbidden-command blocking |
-| `src/control/local_command_models.py` | Typed request, response, policy, config, and process-state contracts |
-| `src/control/local_runtime.py` | Loads `config/control-center.yaml` and probes local control-plane availability |
-| `src/monitoring/control_center_views.py` | Builds status, health, failover, watermark, news, reconciliation, and audit views |
+| `src/control/local_command_center.py` | Fachada de nivel superior para el manejo de solicitudes autenticadas y el registro de auditoría de comandos |
+| `src/control/local_command_router.py` | Ejecuta comandos operativos acotados y consultas de solo lectura |
+| `src/control/local_policy_guard.py` | Aplica análisis estricto, autenticación, ventanas de aprobación y bloqueo de comandos prohibidos |
+| `src/control/local_command_models.py` | Contratos de solicitud, respuesta, política, configuración y estado de proceso tipados |
+| `src/control/local_runtime.py` | Carga `config/control-center.yaml` y sondea la disponibilidad del plano de control local |
+| `src/monitoring/control_center_views.py` | Construye vistas de estado, salud, failover, marca de agua, noticias, reconciliación y auditoría |
 
-## Supported Commands
+## Comandos Admitidos
 
-Read-only:
+Solo lectura:
 
 - `/status`
 - `/health`
@@ -34,7 +34,7 @@ Read-only:
 - `/show-news-gate`
 - `/show-reconciliation`
 
-Bounded operational:
+Operativos acotados:
 
 - `/pause`
 - `/resume`
@@ -43,51 +43,51 @@ Bounded operational:
 - `/approve-reconcile <decision_id>`
 - `/export-audit`
 
-## Forbidden Commands
+## Comandos Prohibidos
 
-The local policy guard rejects:
+El guardián de política local rechaza:
 
-- direct trade placement
-- direct broker mutation outside the execution service
-- unbounded risk overrides
-- arbitrary shell execution
-- credential or token access
-- secret export
+- colocación directa de operaciones
+- mutación directa del broker fuera del servicio de ejecución
+- anulaciones de riesgo no acotadas
+- ejecución arbitraria de shell
+- acceso a credenciales o tokens
+- exportación de secretos
 
-## Config
+## Configuración
 
-Primary config:
+Configuración principal:
 
 - `config/control-center.yaml`
 
-Primary environment variables:
+Variables de entorno principales:
 
 - `LOCAL_CONTROL_ENABLED`
 - `LOCAL_CONTROL_TOKEN`
 - `LOCAL_CONTROL_TOKEN_SHA256`
 
-The default local setup is standalone. A gateway heartbeat is not required unless `config/control-center.yaml` enables gateway mode. The raw token is intended for local operator transports such as Telegram. The hash remains available for pre-hashed or externally managed deployments.
+La configuración local predeterminada es independiente. No se requiere un latido de gateway a menos que `config/control-center.yaml` habilite el modo gateway. El token sin procesar está destinado a transportes de operador locales como Telegram. El hash permanece disponible para despliegues pre-hasheados o gestionados externamente.
 
-## Health And Degraded Mode
+## Salud y Modo Degradado
 
-Startup checks and health views expose `local_control_health`.
+Las comprobaciones de arranque y las vistas de salud exponen `local_control_health`.
 
-If the control plane is unavailable:
+Si el plano de control no está disponible:
 
-- startup self-check reports a warning instead of blocking trading startup
-- runtime health reports degraded control-plane availability
-- MT5, risk, and execution continue operating normally
-- operator commands remain bounded and authenticated when Telegram or another operator channel is enabled
+- la autoverificación de arranque reporta una advertencia en lugar de bloquear el arranque del trading
+- la salud de runtime reporta disponibilidad degradada del plano de control
+- MT5, el riesgo y la ejecución continúan operando normalmente
+- los comandos del operador permanecen acotados y autenticados cuando Telegram u otro canal del operador está habilitado
 
 ## Telegram
 
-Telegram remains supported as an operator interface over the same local command center.
+Telegram sigue siendo compatible como interfaz del operador sobre el mismo centro de comandos local.
 
-See:
+Consulta:
 
 - [telegram-command-center.md](telegram-command-center.md)
 
-## Sample Request
+## Solicitud de Muestra
 
 ```json
 {
@@ -100,7 +100,7 @@ See:
 }
 ```
 
-## Sample Response
+## Respuesta de Muestra
 
 ```json
 {
@@ -122,7 +122,7 @@ See:
 }
 ```
 
-## Audit Outputs
+## Salidas de Auditoría
 
 - `logs/control_center/command_center_audit.jsonl`
 - `logs/<mode>/audit_events.jsonl`

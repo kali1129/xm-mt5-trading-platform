@@ -1,46 +1,46 @@
-# Codex Integration
+# Integración de Codex
 
-## Purpose
+## Propósito
 
-Codex is integrated as a bounded analysis service. It may review context, anomalies, logs, and incidents. It does not place trades, it does not modify hard risk limits, and it has no OpenClaw runtime dependency.
+Codex está integrado como un servicio de análisis acotado. Puede revisar contexto, anomalías, registros e incidentes. No coloca operaciones, no modifica los límites de riesgo rígidos y no tiene dependencia de runtime de OpenClaw.
 
-## Allowed Use Cases
+## Casos de Uso Permitidos
 
-- headline and context review
-- anomaly explanation
-- log summarization
-- bounded incident classification
-- patch suggestion workflows outside the live execution path
+- revisión de titulares y contexto
+- explicación de anomalías
+- resumen de registros
+- clasificación acotada de incidentes
+- flujos de trabajo de sugerencia de parches fuera de la ruta de ejecución live
 
-## Explicit Boundaries
+## Límites Explícitos
 
-- no direct order placement
-- no direct modification of live risk configuration
-- no widening of stops, leverage, or exposure limits
-- no bypass of MT5 or MQL5 execution authority
-- no control over execution retries
+- sin colocación directa de órdenes
+- sin modificación directa de la configuración de riesgo live
+- sin ampliación de paradas, apalancamiento o límites de exposición
+- sin elusión de la autoridad de ejecución de MT5 o MQL5
+- sin control sobre los reintentos de ejecución
 
-The deterministic risk engine and execution router remain authoritative.
+El motor de riesgo determinista y el enrutador de ejecución siguen siendo autoritativos.
 
-## Components
+## Componentes
 
-| Module | Responsibility |
+| Módulo | Responsabilidad |
 | --- | --- |
-| `src/integrations/codex_prompt_builder.py` | Builds structured prompts with stable sections and explicit schemas |
-| `src/integrations/codex_response_parser.py` | Parses and validates structured responses |
-| `src/integrations/codex_guardrails.py` | Applies schema bounds, safe defaults, and allowed-value checks |
-| `src/integrations/codex_adapter.py` | Coordinates prompt generation, transport invocation, logging, and fallback behavior |
+| `src/integrations/codex_prompt_builder.py` | Construye prompts estructurados con secciones estables y esquemas explícitos |
+| `src/integrations/codex_response_parser.py` | Analiza y valida respuestas estructuradas |
+| `src/integrations/codex_guardrails.py` | Aplica límites de esquema, valores predeterminados seguros y comprobaciones de valores permitidos |
+| `src/integrations/codex_adapter.py` | Coordina la generación de prompts, invocación de transporte, registro y comportamiento de respaldo |
 
-## Live Context Contract
+## Contrato de Contexto Live
 
-When Codex is used in a live-context decision path, the response must resolve to one of these values only:
+Cuando Codex se usa en una ruta de decisión de contexto live, la respuesta debe resolverse a solo uno de estos valores:
 
 - `ALLOW`
 - `BLOCK`
 - `REDUCE_RISK`
 - `REVIEW`
 
-Additional fields are bounded to the live context schema:
+Los campos adicionales están acotados al esquema de contexto live:
 
 - `correlation_id`
 - `impact_level`
@@ -50,22 +50,22 @@ Additional fields are bounded to the live context schema:
 - `summary`
 - `confidence_info`
 
-Unsupported keys or malformed values are rejected.
+Las claves no admitidas o los valores malformados son rechazados.
 
-The response `correlation_id` must exactly match the request `correlation_id`.
+El `correlation_id` de la respuesta debe coincidir exactamente con el `correlation_id` de la solicitud.
 
-## Prompt Structure
+## Estructura del Prompt
 
-Prompts are deterministic and structured. The adapter includes:
+Los prompts son deterministas y estructurados. El adaptador incluye:
 
-1. role and task type
-2. global safety rules
-3. task-specific instructions
-4. explicit JSON schema
-5. serialized request context
-6. a return-only-JSON requirement
+1. rol y tipo de tarea
+2. reglas de seguridad globales
+3. instrucciones específicas de la tarea
+4. esquema JSON explícito
+5. contexto de solicitud serializado
+6. un requisito de devolver-solo-JSON
 
-Example structure:
+Ejemplo de estructura:
 
 ```text
 ROLE=CODEX_BOUNDED_ANALYST
@@ -92,7 +92,7 @@ REQUEST_CONTEXT_JSON:
 RETURN_JSON_ONLY=true
 ```
 
-## Example Request Payload
+## Ejemplo de Payload de Solicitud
 
 ```json
 {
@@ -144,7 +144,7 @@ RETURN_JSON_ONLY=true
 }
 ```
 
-## Example Live Response
+## Ejemplo de Respuesta Live
 
 ```json
 {
@@ -169,28 +169,28 @@ RETURN_JSON_ONLY=true
 }
 ```
 
-## Response Validation And Safe Degradation
+## Validación de Respuesta y Degradación Segura
 
-The adapter validates:
+El adaptador valida:
 
-- allowed top-level keys
-- required fields
-- enum values
-- numeric bounds
-- string and list types
+- claves de nivel superior permitidas
+- campos requeridos
+- valores de enum
+- límites numéricos
+- tipos de cadena y lista
 
-Failure behavior:
+Comportamiento de fallo:
 
-- malformed response -> conservative fallback
-- correlation mismatch -> conservative fallback
-- unsupported values -> conservative fallback
-- timeout -> retry if configured, then conservative fallback
-- unavailable transport -> bounded fallback with audit
-- incomplete live context -> immediate `REVIEW` fallback without calling the transport
+- respuesta malformada -> respaldo conservador
+- discrepancia de correlación -> respaldo conservador
+- valores no admitidos -> respaldo conservador
+- tiempo de espera -> reintento si está configurado, luego respaldo conservador
+- transporte no disponible -> respaldo acotado con auditoría
+- contexto live incompleto -> respaldo inmediato a `REVIEW` sin llamar al transporte
 
-Default conservative behavior for live context is `REVIEW`.
+El comportamiento conservador predeterminado para el contexto live es `REVIEW`.
 
-## Operational Flow
+## Flujo Operativo
 
 ```mermaid
 flowchart LR
@@ -204,69 +204,69 @@ flowchart LR
     E --> I["Audit Log"]
 ```
 
-## Logging And Correlation
+## Registro y Correlación
 
-Every interaction is logged with:
+Cada interacción se registra con:
 
-- timestamp
-- correlation ID
-- task type
-- prompt version
-- schema name
-- attempt number
-- duration
+- marca de tiempo
+- ID de correlación
+- tipo de tarea
+- versión del prompt
+- nombre del esquema
+- número de intento
+- duración
 - prompt
-- request summary
-- raw response
-- parsed response
-- final bounded result
-- result summary
-- error or fallback metadata
+- resumen de solicitud
+- respuesta sin procesar
+- respuesta analizada
+- resultado acotado final
+- resumen de resultado
+- metadatos de error o respaldo
 
-Default log target:
+Destino de registro predeterminado:
 
 - `logs/codex_interactions.jsonl`
 
-The local control status views also expose the latest Codex interaction summary so supervised operators can confirm whether the most recent live review was `success`, `retry`, `fallback`, or `incomplete_context`.
+Las vistas de estado de control local también exponen el resumen de la última interacción de Codex para que los operadores supervisados puedan confirmar si la última revisión live fue `success`, `retry`, `fallback` o `incomplete_context`.
 
-## Operational Modes
+## Modos Operativos
 
-| Mode | Typical Codex Role |
+| Modo | Rol Típico de Codex |
 | --- | --- |
-| `demo` | Validation of prompt, parser, and fallback behavior |
-| `paper` | Non-executing context review and anomaly explanation |
-| `backtest` | Optional offline summarization and artifact review |
-| `live` | Bounded advisory review only |
+| `demo` | Validación del comportamiento del prompt, parser y respaldo |
+| `paper` | Revisión de contexto no ejecutable y explicación de anomalías |
+| `backtest` | Resumen fuera de línea opcional y revisión de artefactos |
+| `live` | Solo revisión consultiva acotada |
 
-## Runtime Integration
+## Integración en Runtime
 
-- The pretrade news gate runs first and remains deterministic.
-- If live runtime context review is enabled, the coordinator passes bounded market context plus the current pretrade gate result into Codex.
-- Codex output is merged back into the gate as a bounded advisory decision only.
-- If Codex is unavailable or invalid, the failover layer determines whether to queue analysis, require review, block new entries, or pause service.
+- La puerta de noticias pre-trade se ejecuta primero y permanece determinista.
+- Si la revisión de contexto live en runtime está habilitada, el coordinador pasa el contexto de mercado acotado más el resultado actual de la puerta pre-trade a Codex.
+- La salida de Codex se fusiona de vuelta en la puerta como una decisión consultiva acotada solo.
+- Si Codex no está disponible o no es válido, la capa de failover determina si se debe poner el análisis en cola, requerir revisión, bloquear nuevas entradas o pausar el servicio.
 
-## Single Global Login Helpers
+## Ayudantes de Inicio de Sesión Global Único
 
-This workstation uses one global Codex login only. The convenience launchers live outside the repository in:
+Esta estación de trabajo usa solo un inicio de sesión global de Codex. Los lanzadores de conveniencia viven fuera del repositorio en:
 
 - `C:\Users\<your-username>\bugbounty\Codex Manual Login.cmd`
 - `C:\Users\<your-username>\bugbounty\Codex Switch Account.cmd`
 - `C:\Users\<your-username>\bugbounty\Codex Login Status.cmd`
 
-They all target the same global Codex home:
+Todos apuntan al mismo directorio de inicio global de Codex:
 
 - `C:\Users\<your-username>\.codex`
 
-No extra slots, no parallel Codex accounts, and no additional authentication sessions are created by these launchers.
+Ningún espacio adicional, ninguna cuenta paralela de Codex y ninguna sesión de autenticación adicional son creados por estos lanzadores.
 
-## Telegram Recovery Guidance
+## Guía de Recuperación de Telegram
 
-Telegram exposes two read-only operator actions for Codex:
+Telegram expone dos acciones de operador de solo lectura para Codex:
 
 - `Show Codex status`
 - `Show Codex login help`
 
-When Codex auth or limits degrade, Telegram emits a state-change-only alert for:
+Cuando la autenticación o los límites de Codex se degradan, Telegram emite una alerta de solo cambio de estado para:
 
 - `LOGGED_OUT`
 - `AUTH_INVALID`
@@ -274,44 +274,44 @@ When Codex auth or limits degrade, Telegram emits a state-change-only alert for:
 - `USAGE_EXHAUSTED`
 - `RECOVERED`
 
-Each alert includes:
+Cada alerta incluye:
 
 - `codex_auth_status`
 - `codex_limit_status`
-- the latest error summary
-- the exact launcher names and absolute Windows paths
-- the recommended next launcher to use manually
+- el último resumen de error
+- los nombres exactos del lanzador y las rutas absolutas de Windows
+- el siguiente lanzador recomendado para usar manualmente
 
-Recovery guidance stays manual and bounded:
+La guía de recuperación permanece manual y acotada:
 
 - `LOGGED_OUT`
-  - double-click `C:\Users\<your-username>\bugbounty\Codex Manual Login.cmd`
+  - haz doble clic en `C:\Users\<your-username>\bugbounty\Codex Manual Login.cmd`
 - `AUTH_INVALID`
-  - double-click `C:\Users\<your-username>\bugbounty\Codex Switch Account.cmd`
+  - haz doble clic en `C:\Users\<your-username>\bugbounty\Codex Switch Account.cmd`
 - `RATE_LIMITED`
-  - double-click `C:\Users\<your-username>\bugbounty\Codex Login Status.cmd`
-  - confirm the active session, then wait for the limit to clear
+  - haz doble clic en `C:\Users\<your-username>\bugbounty\Codex Login Status.cmd`
+  - confirma la sesión activa, luego espera a que el límite se limpie
 - `USAGE_EXHAUSTED`
-  - double-click `C:\Users\<your-username>\bugbounty\Codex Switch Account.cmd` only if another authorized account is available
+  - haz doble clic en `C:\Users\<your-username>\bugbounty\Codex Switch Account.cmd` solo si otra cuenta autorizada está disponible
 - `RECOVERED`
-  - double-click `C:\Users\<your-username>\bugbounty\Codex Login Status.cmd` if you want to confirm the restored state
+  - haz doble clic en `C:\Users\<your-username>\bugbounty\Codex Login Status.cmd` si quieres confirmar el estado restaurado
 
-Telegram never attempts browser authentication itself.
+Telegram nunca intenta la autenticación del navegador por sí mismo.
 
-## Auth Visibility
+## Visibilidad de Autenticación
 
-The local control status view now surfaces:
+La vista de estado de control local ahora muestra:
 
 - `codex_auth_status`
 - `codex_auth_mode`
 - `codex_limit_status`
 - `codex_last_error`
 
-The runtime monitors the global Codex session from WSL/Kali and writes the latest observation to:
+El runtime monitorea la sesión global de Codex desde WSL/Kali y escribe la última observación en:
 
 - `logs/<mode>/codex_auth_state.json`
 
-Telegram only emits Codex-auth notifications when the state materially changes:
+Telegram solo emite notificaciones de autenticación de Codex cuando el estado cambia materialmente:
 
 - `LOGGED_OUT`
 - `AUTH_INVALID`
@@ -319,20 +319,20 @@ Telegram only emits Codex-auth notifications when the state materially changes:
 - `USAGE_EXHAUSTED`
 - `RECOVERED`
 
-Repeated identical auth states are kept local and do not generate Telegram spam.
+Los estados de autenticación idénticos repetidos se mantienen locales y no generan spam de Telegram.
 
-## Incident Handling
+## Manejo de Incidentes
 
-When Codex returns unusable output:
+Cuando Codex devuelve una salida inutilizable:
 
-1. reject the response at the parser or guardrail layer
-2. record the failure with correlation metadata
-3. invoke the configured failover policy
-4. continue only under the bounded fallback mode
+1. rechaza la respuesta en la capa del parser o de las guardas
+2. registra el fallo con metadatos de correlación
+3. invoca la política de failover configurada
+4. continúa solo bajo el modo de respaldo acotado
 
-## Deployment Assumptions
+## Suposiciones de Despliegue
 
-- transport credentials are configured outside source control
-- provider-specific transport is optional and can be disabled
-- patch suggestions require human review and are outside live execution
-- Codex availability is not required for deterministic strategy, risk, or broker safety rules
+- las credenciales de transporte están configuradas fuera del control de código fuente
+- el transporte específico del proveedor es opcional y puede deshabilitarse
+- las sugerencias de parches requieren revisión humana y están fuera de la ejecución live
+- la disponibilidad de Codex no es requerida para la estrategia determinista, las reglas de seguridad de riesgo o del broker

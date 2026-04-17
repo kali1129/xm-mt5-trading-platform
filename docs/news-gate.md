@@ -1,23 +1,23 @@
-# News And Context Gate
+# Puerta de Noticias y Contexto
 
-## Purpose
+## Propósito
 
-The news gate is a bounded pre-trade filter. It does not place trades, modify risk rules, or bypass execution controls. Its output is advisory to the deterministic risk engine.
+La puerta de noticias es un filtro de pre-trade acotado. No coloca operaciones, no modifica las reglas de riesgo ni elude los controles de ejecución. Su salida es consultiva para el motor de riesgo determinista.
 
-## Responsibilities
+## Responsabilidades
 
-- ingest recent headlines from approved sources
-- normalize records into a stable internal structure
-- rank relevance by symbol, asset class, and macro theme
-- identify event windows from the configured calendar
-- detect stale-only context
-- detect conflicting headline sets
-- emit a bounded gate decision for pre-trade filtering
-- write append-only audit records
+- ingerir titulares recientes de fuentes aprobadas
+- normalizar registros en una estructura interna estable
+- clasificar relevancia por símbolo, clase de activo y tema macro
+- identificar ventanas de eventos del calendario configurado
+- detectar contexto solo obsoleto
+- detectar conjuntos de titulares conflictivos
+- emitir una decisión de puerta acotada para filtrado pre-trade
+- escribir registros de auditoría de solo adición
 
-## Decision Contract
+## Contrato de Decisión
 
-The bounded output contains:
+La salida acotada contiene:
 
 - `symbol`
 - `timestamp`
@@ -28,21 +28,21 @@ The bounded output contains:
 - `valid_for_minutes`
 - `confidence_info`
 
-Allowed `decision_gate` values:
+Valores permitidos de `decision_gate`:
 
 - `ALLOW`
 - `BLOCK`
 - `REDUCE_RISK`
 - `REVIEW`
 
-Mapped runtime behavior:
+Comportamiento de runtime asignado:
 
-- `ALLOW` -> no gate restriction
-- `BLOCK` -> no new entries
-- `REDUCE_RISK` -> reduced-risk mode may apply
-- `REVIEW` -> no automatic new entry until the higher-level policy allows it
+- `ALLOW` -> sin restricción de puerta
+- `BLOCK` -> sin nuevas entradas
+- `REDUCE_RISK` -> puede aplicarse el modo de riesgo reducido
+- `REVIEW` -> sin nueva entrada automática hasta que la política de nivel superior lo permita
 
-## Flow
+## Flujo
 
 ```mermaid
 flowchart LR
@@ -59,60 +59,60 @@ flowchart LR
     H --> J["news_audit_log.py"]
 ```
 
-## Module Responsibilities
+## Responsabilidades de los Módulos
 
-| Module | Responsibility |
+| Módulo | Responsabilidad |
 | --- | --- |
-| `src/news/collector.py` | Reads recent items from approved in-memory, file, or HTTP JSON sources |
-| `src/news/headline_normalizer.py` | Normalizes raw feed items into structured headline records |
-| `src/news/event_calendar.py` | Detects whether the current time falls inside configured event windows |
-| `src/news/relevance_ranker.py` | Scores symbol relevance using aliases, asset classes, and macro themes |
-| `src/news/sentiment_guard.py` | Marks stale sets and conflicting headline clusters |
-| `src/news/codex_news_gate.py` | Produces a bounded context assessment for logging and filtering |
-| `src/decision/pretrade_gate.py` | Combines collector, ranking, calendar, and guard results into one gate output |
-| `src/monitoring/news_audit_log.py` | Writes append-only news gate evaluations and daily summaries |
+| `src/news/collector.py` | Lee elementos recientes de fuentes JSON en memoria, archivo o HTTP aprobadas |
+| `src/news/headline_normalizer.py` | Normaliza elementos de feed sin procesar en registros de titulares estructurados |
+| `src/news/event_calendar.py` | Detecta si la hora actual cae dentro de las ventanas de eventos configuradas |
+| `src/news/relevance_ranker.py` | Puntúa la relevancia del símbolo usando alias, clases de activos y temas macro |
+| `src/news/sentiment_guard.py` | Marca conjuntos obsoletos y grupos de titulares conflictivos |
+| `src/news/codex_news_gate.py` | Produce una evaluación de contexto acotada para registro y filtrado |
+| `src/decision/pretrade_gate.py` | Combina resultados de colector, clasificación, calendario y guarda en una salida de puerta única |
+| `src/monitoring/news_audit_log.py` | Escribe evaluaciones de puerta de noticias de solo adición y resúmenes diarios |
 
-## Decision Hierarchy
+## Jerarquía de Decisiones
 
-The gate resolves context in this order:
+La puerta resuelve el contexto en este orden:
 
-1. Confirm the symbol is known or degrade safely for unknown relevance.
-2. Load headlines inside the configured lookback window.
-3. Remove stale items for active decisioning while retaining them for audit.
-4. Rank relevance for the target symbol.
-5. Evaluate configured event windows.
-6. Evaluate conflicting headline clusters.
-7. Choose the most conservative bounded output among event, conflict, freshness, and empty-news logic.
+1. Confirma que el símbolo es conocido o degrada de forma segura para relevancia desconocida.
+2. Carga titulares dentro de la ventana de retroceso configurada.
+3. Elimina elementos obsoletos para la toma de decisiones activa mientras los retiene para auditoría.
+4. Clasifica la relevancia para el símbolo objetivo.
+5. Evalúa las ventanas de eventos configuradas.
+6. Evalúa los grupos de titulares conflictivos.
+7. Elige la salida acotada más conservadora entre la lógica de evento, conflicto, frescura y noticias vacías.
 
-## Default Decision Rules
+## Reglas de Decisión Predeterminadas
 
-| Condition | Gate Result |
+| Condición | Resultado de Puerta |
 | --- | --- |
-| No relevant or no recent news | `ALLOW` with short validity |
-| Only stale relevant headlines | `REVIEW` |
-| Conflicting fresh headline set | `REVIEW` |
-| Active high-impact event window | `BLOCK` |
-| Active medium-impact window | `REDUCE_RISK` |
-| Fresh relevant non-conflicting headlines without event block | `ALLOW` or `REDUCE_RISK` depending on impact |
+| Sin noticias relevantes o recientes | `ALLOW` con validez corta |
+| Solo titulares relevantes obsoletos | `REVIEW` |
+| Conjunto de titulares frescos conflictivos | `REVIEW` |
+| Ventana de evento de alto impacto activa | `BLOCK` |
+| Ventana de impacto medio activa | `REDUCE_RISK` |
+| Titulares frescos relevantes no conflictivos sin bloqueo de evento | `ALLOW` o `REDUCE_RISK` según el impacto |
 
-## Operational Modes
+## Modos Operativos
 
-| Mode | Expected Use |
+| Modo | Uso Esperado |
 | --- | --- |
-| `demo` | Synthetic or static news fixtures for end-to-end validation |
-| `paper` | Approved live news sources without live broker execution |
-| `backtest` | Optional replayed headlines or empty-news fallback |
-| `live` | Approved recent headlines and event windows before new entries |
+| `demo` | Fixtures de noticias sintéticas o estáticas para validación de extremo a extremo |
+| `paper` | Fuentes de noticias en vivo aprobadas sin ejecución de broker en vivo |
+| `backtest` | Titulares reproducidos opcionales o respaldo de noticias vacías |
+| `live` | Titulares recientes aprobados y ventanas de eventos antes de nuevas entradas |
 
-The module behaves the same way across modes. Only the source adapters differ.
+El módulo se comporta de la misma manera en todos los modos. Solo los adaptadores de fuentes difieren.
 
-## Configuration Overview
+## Resumen de Configuración
 
-The gate is driven by `config/news.yaml`.
+La puerta está impulsada por `config/news.yaml`.
 
-The runtime coordinator uses the gate's configured collector-backed provider path. In practice, live and paper runs read the `news.sources` entries, collect recent headlines from those approved adapters, derive the effective context timestamp from the freshest collected item, and then apply the bounded gate before risk evaluation.
+El coordinador de runtime usa la ruta del proveedor respaldado por colector configurado de la puerta. En la práctica, las ejecuciones en vivo y paper leen las entradas `news.sources`, recopilan titulares recientes de esos adaptadores aprobados, derivan la marca de tiempo de contexto efectiva del elemento recopilado más fresco y luego aplican la puerta acotada antes de la evaluación de riesgo.
 
-Key configuration groups:
+Grupos clave de configuración:
 
 - `approved_sources`
 - `sources`
@@ -127,40 +127,40 @@ Key configuration groups:
 - `macro_themes_by_symbol`
 - `calendar.events`
 
-## Incident Handling
+## Manejo de Incidentes
 
-Use the conservative response below:
+Usa la respuesta conservadora a continuación:
 
-- source unavailable: continue with remaining approved sources and audit reduced source count
-- malformed headline item: skip the record and audit the parse failure
-- stale-only context: return `REVIEW`
-- unknown symbol: default to low-confidence `ALLOW` or `REVIEW` depending on configured policy surface
-- conflicting high-relevance set: return `REVIEW`
-- calendar parse failure: block startup through config validation rather than running with ambiguous event timing
+- fuente no disponible: continúa con las fuentes aprobadas restantes y audita el recuento de fuentes reducido
+- elemento de titular malformado: omite el registro y audita el fallo de análisis
+- contexto solo obsoleto: devuelve `REVIEW`
+- símbolo desconocido: predeterminado a `ALLOW` de baja confianza o `REVIEW` según la superficie de política configurada
+- conjunto de alta relevancia conflictivo: devuelve `REVIEW`
+- fallo de análisis del calendario: bloquea el arranque mediante validación de configuración en lugar de ejecutar con temporización de eventos ambigua
 
-## Audit Trail
+## Rastro de Auditoría
 
-Each evaluation is written to:
+Cada evaluación se escribe en:
 
 - `logs/<mode>/news_gate_audit.jsonl`
 
-Daily summaries are written to:
+Los resúmenes diarios se escriben en:
 
 - `logs/<mode>/daily_summaries/news-audit-summary-YYYY-MM-DD.json`
 - `logs/<mode>/daily_summaries/news-audit-summary-YYYY-MM-DD.txt`
 
-Records include:
+Los registros incluyen:
 
-- gate decision
-- impact level
-- reasons
-- source counts
-- freshness and conflict metadata
-- correlation context when available
+- decisión de puerta
+- nivel de impacto
+- razones
+- recuentos de fuentes
+- metadatos de frescura y conflicto
+- contexto de correlación cuando está disponible
 
-## Safety Notes
+## Notas de Seguridad
 
-- The news gate never widens risk limits.
-- Directional interpretation is bounded and non-executing.
-- Empty or malformed context does not grant additional trading authority.
-- The execution layer still performs independent timestamp, health, and duplicate checks.
+- La puerta de noticias nunca amplía los límites de riesgo.
+- La interpretación direccional está acotada y no se ejecuta.
+- El contexto vacío o malformado no otorga autoridad de trading adicional.
+- La capa de ejecución aún realiza comprobaciones independientes de marca de tiempo, salud y duplicados.

@@ -1,68 +1,68 @@
-# Supervised XM Demo Checklist
+# Lista de Verificación de Demo XM Supervisada
 
-## Purpose
+## Propósito
 
-Use this checklist before allowing the system to run against an XM demo account in `live` mode under operator supervision.
+Usa esta lista de verificación antes de permitir que el sistema se ejecute contra una cuenta demo de XM en modo `live` bajo supervisión del operador.
 
-## Pre-Launch Checklist
+## Lista de Verificación Pre-Lanzamiento
 
-1. Confirm the XM demo account is logged in and quotes are updating in MetaTrader 5.
-2. Confirm `XMBridgeEA.mq5` compiled successfully in MetaEditor and is attached to the configured chart.
-3. Run:
+1. Confirma que la cuenta demo de XM está conectada y las cotizaciones se están actualizando en MetaTrader 5.
+2. Confirma que `XMBridgeEA.mq5` compiló correctamente en MetaEditor y está adjunto al gráfico configurado.
+3. Ejecuta:
 
 ```powershell
 .\scripts\run_self_check.ps1 --mode live
 ```
 
-4. Confirm the self-check reports no errors.
-5. Run the supervised validator:
+4. Confirma que la autoverificación no reporta errores.
+5. Ejecuta el validador supervisado:
 
 ```powershell
 .\scripts\run_live_validation.ps1 -OperatorSummary
 ```
 
-6. Confirm these checks are green:
+6. Confirma que estas comprobaciones están en verde:
    - `mt5_connectivity`
    - `bridge_inbound_activity`
    - `bridge_outbound_state`
-   - `runtime_watermark` once the first live bar has been processed
-   - `telegram_control` if Telegram command control is enabled
+   - `runtime_watermark` una vez que se ha procesado la primera barra live
+   - `telegram_control` si el control por comandos de Telegram está habilitado
    - `reconciliation_health`
    - `latest_analysis_chain`
 
-## Launch Steps
+## Pasos de Lanzamiento
 
-1. Start the live coordinator against the XM demo account:
+1. Inicia el coordinador live contra la cuenta demo de XM:
 
 ```powershell
 .\scripts\run_live.ps1
 ```
 
-2. Wait for at least one full live decision cycle.
-3. Capture a restart-dedupe baseline:
+2. Espera al menos un ciclo completo de decisión live.
+3. Captura una línea base de deduplicación de reinicio:
 
 ```powershell
 .\scripts\validate_restart_dedupe.ps1 -Action capture -OperatorSummary
 ```
 
-4. Stop the live coordinator before the next bar closes.
-5. Restart the live coordinator:
+4. Detén el coordinador live antes de que cierre la siguiente barra.
+5. Reinicia el coordinador live:
 
 ```powershell
 .\scripts\run_live.ps1
 ```
 
-6. Before a new bar arrives, compare the baseline:
+6. Antes de que llegue una nueva barra, compara la línea base:
 
 ```powershell
 .\scripts\validate_restart_dedupe.ps1 -Action compare -OperatorSummary
 ```
 
-7. Confirm `restart_dedupe_check` passes. This is the supervised confirmation that the persisted watermark survived the restart and the same bar was not processed twice.
+7. Confirma que `restart_dedupe_check` pasa. Esta es la confirmación supervisada de que la marca de agua persistida sobrevivió el reinicio y la misma barra no fue procesada dos veces.
 
-## Log Verification
+## Verificación de Registros
 
-Check these artifacts during the first supervised session:
+Comprueba estos artefactos durante la primera sesión supervisada:
 
 - `logs/live/audit_events.jsonl`
 - `logs/live/news_gate_audit.jsonl`
@@ -71,22 +71,22 @@ Check these artifacts during the first supervised session:
 - `mql5/Files/inbound`
 - `mql5/Files/outbound`
 
-Confirm:
+Confirma:
 
-- `decision_id` from the latest watermark metadata matches any corresponding bridge decision, execution outcome, and reconciliation records.
-- No second `execution_attempt` appears for the same `decision_id` after a restart on the same bar.
-- News or context reductions show up as `news_gate` / `blocked_trade` audit activity and not as silent skips.
-- Failover events are visible as `failover_event` plus alert entries when Codex context review is unavailable.
-- The latest bounded analysis chain result is visible in local status and reflects the expected gate, profile count, and summary.
-- Reconciliation results move to a concrete status or remain explicitly deferred/pending; they should not be silently assumed.
+- El `decision_id` de la última marca de agua coincide con cualquier decisión de puente correspondiente, resultado de ejecución y registros de reconciliación.
+- No aparece un segundo `execution_attempt` para el mismo `decision_id` después de un reinicio en la misma barra.
+- Las reducciones de noticias o contexto aparecen como actividad de auditoría `news_gate` / `blocked_trade` y no como omisiones silenciosas.
+- Los eventos de failover son visibles como entradas de `failover_event` más alertas cuando la revisión de contexto de Codex no está disponible.
+- El último resultado de la cadena de análisis acotado es visible en el estado local y refleja la puerta esperada, el recuento de perfiles y el resumen.
+- Los resultados de reconciliación avanzan a un estado concreto o permanecen explícitamente diferidos/pendientes; no deben asumirse silenciosamente.
 
-## Hold Conditions
+## Condiciones de Espera
 
-Do not continue the supervised session if any of these occur:
+No continúes la sesión supervisada si ocurre alguno de estos:
 
-- `bridge_outbound_state` is stale or missing
-- `mt5_connectivity` fails
-- restart dedupe comparison is inconclusive because a new bar arrived before comparison
-- reconciliation stays pending across multiple decision cycles
-- failover remains active and is not understood by the operator
-- the EA compiles but no `state_*.json` files appear
+- `bridge_outbound_state` está obsoleto o faltante
+- `mt5_connectivity` falla
+- la comparación de deduplicación de reinicio es inconclusa porque llegó una nueva barra antes de la comparación
+- la reconciliación permanece pendiente en múltiples ciclos de decisión
+- el failover permanece activo y el operador no lo comprende
+- el EA compila pero no aparecen archivos `state_*.json`

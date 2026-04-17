@@ -1,28 +1,28 @@
-# OpenClaw Security Guardrails (Legacy)
+# Guardas de Seguridad OpenClaw (Legacy)
 
-This document is retained for historical reference only. Runtime operator control now uses the local internal control layer. See [local-command-center.md](local-command-center.md) for the active control plane.
+Este documento se conserva únicamente como referencia histórica. El control activo del operador en runtime ahora usa la capa de control interna local. Consulta [local-command-center.md](local-command-center.md) para el plano de control activo.
 
-## Purpose
+## Propósito
 
-This project exposes OpenClaw as a local control plane only. It does not create a second execution authority.
+Este proyecto expone OpenClaw como un plano de control local únicamente. No crea una segunda autoridad de ejecución.
 
-The security model is:
+El modelo de seguridad es:
 
-- OpenClaw may query status and issue bounded operational commands
-- MT5 plus the Python execution and risk stack remain the only trade-execution path
-- any command that attempts to place trades, alter risk bounds, access secrets, or mutate broker state directly is rejected before routing
+- OpenClaw puede consultar el estado y emitir comandos operativos acotados
+- MT5 más el stack de ejecución y riesgo de Python siguen siendo la única ruta de ejecución de operaciones
+- cualquier comando que intente colocar operaciones, alterar límites de riesgo, acceder a secretos o mutar el estado del broker directamente es rechazado antes del enrutamiento
 
-## Security Modules
+## Módulos de Seguridad
 
-| Module | Responsibility |
+| Módulo | Responsabilidad |
 | --- | --- |
-| `src/integrations/openclaw_policy_guard.py` | top-level policy evaluation, strict parsing, command-class enforcement, approval checks, and policy audit logging |
-| `src/integrations/openclaw_authz.py` | token authentication, requester/channel allow-list checks, allowed command classification, forbidden command detection |
-| `src/integrations/openclaw_approval_flow.py` | bounded approval validation for sensitive operational actions |
+| `src/integrations/openclaw_policy_guard.py` | evaluación de política de nivel superior, análisis estricto, aplicación de clase de comando, comprobaciones de aprobación y registro de auditoría de política |
+| `src/integrations/openclaw_authz.py` | autenticación de token, comprobaciones de lista de permitidos de solicitante/canal, clasificación de comandos permitidos, detección de comandos prohibidos |
+| `src/integrations/openclaw_approval_flow.py` | validación de aprobación acotada para acciones operativas sensibles |
 
-## Allowed Command Classes
+## Clases de Comandos Permitidas
 
-These are the only allowed control-plane classes:
+Estas son las únicas clases de plano de control permitidas:
 
 - `read_status`
 - `validate_system`
@@ -30,20 +30,20 @@ These are the only allowed control-plane classes:
 - `acknowledge_alert`
 - `approve_bounded_operational_action`
 
-Current command mapping:
+Mapeo de comandos actual:
 
-| Command | Allowed class |
+| Comando | Clase permitida |
 | --- | --- |
 | `/status`, `/health`, `/show-watermarks`, `/show-recent-decisions`, `/show-failover-state`, `/show-news-gate`, `/show-reconciliation` | `read_status` |
 | `/validate-demo` | `validate_system` |
 | `/pause`, `/resume`, `/stop` | `pause_resume_service` |
 | `/start-demo`, `/approve-reconcile <decision_id>`, `/export-audit` | `approve_bounded_operational_action` |
 
-`acknowledge_alert` is reserved for a future explicit alert-acknowledgement command. It is intentionally modeled now so policy and audit categories stay stable.
+`acknowledge_alert` está reservado para un futuro comando explícito de reconocimiento de alertas. Se modela intencionalmente ahora para que las categorías de política y auditoría permanezcan estables.
 
-## Forbidden Command Classes
+## Clases de Comandos Prohibidas
 
-The policy guard rejects these classes before command routing:
+El guardián de política rechaza estas clases antes del enrutamiento de comandos:
 
 - `direct_trade_placement`
 - `risk_override_unbounded`
@@ -52,7 +52,7 @@ The policy guard rejects these classes before command routing:
 - `secret_export`
 - `direct_broker_mutation_outside_execution_service`
 
-Representative rejection reason codes:
+Códigos de razón de rechazo representativos:
 
 - `PROHIBITED_DIRECT_TRADE_PLACEMENT`
 - `PROHIBITED_RISK_OVERRIDE_UNBOUNDED`
@@ -61,9 +61,9 @@ Representative rejection reason codes:
 - `PROHIBITED_SECRET_EXPORT`
 - `PROHIBITED_DIRECT_BROKER_MUTATION`
 
-## Required Request Fields
+## Campos de Solicitud Requeridos
 
-Every command request must include:
+Cada solicitud de comando debe incluir:
 
 - `command_text`
 - `requested_by`
@@ -72,7 +72,7 @@ Every command request must include:
 - `requested_at`
 - `auth_token`
 
-Sensitive commands must also include:
+Los comandos sensibles también deben incluir:
 
 - `approval.approved`
 - `approval.approved_by`
@@ -80,63 +80,63 @@ Sensitive commands must also include:
 - `approval.approved_at`
 - `approval.expires_at`
 
-The policy guard rejects missing identity or correlation fields before any local action occurs.
+El guardián de política rechaza los campos de identidad o correlación faltantes antes de que ocurra cualquier acción local.
 
-## Parsing Rules
+## Reglas de Análisis
 
-Parsing is intentionally strict and deterministic:
+El análisis es intencionalmente estricto y determinista:
 
-- commands must begin with `/`
-- command verbs must match the supported command enum exactly
-- unsupported extra arguments are rejected
-- `/approve-reconcile` requires exactly one `decision_id`
-- multiline payloads and shell-style command chaining markers are rejected
+- los comandos deben comenzar con `/`
+- los verbos de comando deben coincidir exactamente con el enum de comandos admitidos
+- los argumentos adicionales no admitidos son rechazados
+- `/approve-reconcile` requiere exactamente un `decision_id`
+- los payloads de múltiples líneas y los marcadores de encadenamiento de comandos al estilo shell son rechazados
 
-## Approval Rules
+## Reglas de Aprobación
 
-Sensitive commands are bounded by these rules:
+Los comandos sensibles están acotados por estas reglas:
 
-- approval is required for `/start-demo`, `/stop`, `/pause`, `/resume`, `/approve-reconcile`, and `/export-audit`
-- approval must be explicitly marked approved
-- approval must have an expiry
-- approval expiry must be after the approval timestamp
-- approval lifetime must not exceed `policy.approval_ttl_minutes`
-- approval must still be valid at command-processing time
+- se requiere aprobación para `/start-demo`, `/stop`, `/pause`, `/resume`, `/approve-reconcile` y `/export-audit`
+- la aprobación debe estar explícitamente marcada como aprobada
+- la aprobación debe tener una caducidad
+- la caducidad de la aprobación debe ser posterior a la marca de tiempo de aprobación
+- la vida útil de la aprobación no debe exceder `policy.approval_ttl_minutes`
+- la aprobación todavía debe ser válida en el momento del procesamiento del comando
 
-This prevents unbounded or effectively permanent approvals from being replayed later.
+Esto evita que aprobaciones no acotadas o efectivamente permanentes sean repetidas más tarde.
 
-## Authentication And Authorization
+## Autenticación y Autorización
 
-Authentication:
+Autenticación:
 
-- the gateway sends a raw token
-- the command center hashes it locally with SHA-256
-- the hash is compared with `OPENCLAW_CONTROL_TOKEN_SHA256` using constant-time comparison
+- el gateway envía un token sin procesar
+- el centro de comandos lo hash localmente con SHA-256
+- el hash se compara con `OPENCLAW_CONTROL_TOKEN_SHA256` usando comparación en tiempo constante
 
-Authorization:
+Autorización:
 
-- `requested_by` must be in `auth.allowed_requesters`
-- `source_channel` must be in `auth.allowed_channels`
-- command text is classified into an allowed or forbidden command class
+- `requested_by` debe estar en `auth.allowed_requesters`
+- `source_channel` debe estar en `auth.allowed_channels`
+- el texto del comando se clasifica en una clase de comando permitida o prohibida
 
-## Audit Trail
+## Rastro de Auditoría
 
-Two audit layers are recorded:
+Se registran dos capas de auditoría:
 
 - `control_center_policy_decision`
-  - emitted by the policy guard for both allowed and denied requests
+  - emitido por el guardián de política tanto para solicitudes permitidas como denegadas
 - `control_center_command`
-  - emitted by the command center after final command handling or rejection
+  - emitido por el centro de comandos después del manejo final del comando o rechazo
 
-Primary artifacts:
+Artefactos principales:
 
 - `logs/control_center/command_center_audit.jsonl`
 - `logs/<mode>/audit_events.jsonl`
-- SQLite audit records via the existing audit store
+- registros de auditoría SQLite mediante el almacén de auditoría existente
 
-Stored payloads redact `auth_token`.
+Los payloads almacenados redactan `auth_token`.
 
-## Sample Allowed Payload
+## Ejemplo de Payload Permitido
 
 ```json
 {
@@ -149,7 +149,7 @@ Stored payloads redact `auth_token`.
 }
 ```
 
-Representative policy outcome:
+Resultado de política representativo:
 
 ```json
 {
@@ -161,7 +161,7 @@ Representative policy outcome:
 }
 ```
 
-## Sample Blocked Payload
+## Ejemplo de Payload Bloqueado
 
 ```json
 {
@@ -174,7 +174,7 @@ Representative policy outcome:
 }
 ```
 
-Representative policy outcome:
+Resultado de política representativo:
 
 ```json
 {
@@ -189,32 +189,32 @@ Representative policy outcome:
 }
 ```
 
-## Operator Runbook Notes
+## Notas del Runbook del Operador
 
-Before using the command center:
+Antes de usar el centro de comandos:
 
-1. Confirm `OPENCLAW_CONTROL_TOKEN_SHA256` is set locally and not committed.
-2. Confirm the caller identity and channel match the allow-lists in `config/openclaw-control.yaml`.
-3. Use `/status`, `/health`, or `/validate-demo` before any sensitive action.
-4. Require a fresh explicit approval for `/start-demo`, `/pause`, `/resume`, `/stop`, `/approve-reconcile`, and `/export-audit`.
+1. Confirma que `OPENCLAW_CONTROL_TOKEN_SHA256` está configurado localmente y no confirmado.
+2. Confirma que la identidad del llamante y el canal coinciden con las listas de permitidos en `config/openclaw-control.yaml`.
+3. Usa `/status`, `/health` o `/validate-demo` antes de cualquier acción sensible.
+4. Requiere una nueva aprobación explícita para `/start-demo`, `/pause`, `/resume`, `/stop`, `/approve-reconcile` y `/export-audit`.
 
-If a command is rejected:
+Si se rechaza un comando:
 
-1. Read the rejection `reason_codes`.
-2. Do not translate a rejected free-text command into a different command automatically.
-3. If the rejection is auth-related, fix the gateway identity/channel/token rather than relaxing allow-lists.
-4. If the rejection is approval-related, issue a new bounded approval instead of extending the old one indefinitely.
-5. If the rejection is a forbidden command class, stop. That request is outside the control-plane boundary by design.
+1. Lee los `reason_codes` de rechazo.
+2. No traduzcas automáticamente un comando de texto libre rechazado a un comando diferente.
+3. Si el rechazo está relacionado con la autenticación, corrige la identidad/canal/token del gateway en lugar de relajar las listas de permitidos.
+4. Si el rechazo está relacionado con la aprobación, emite una nueva aprobación acotada en lugar de extender la antigua indefinidamente.
+5. Si el rechazo es una clase de comando prohibida, detente. Esa solicitud está fuera del límite del plano de control por diseño.
 
-## Operational Boundary
+## Límite Operativo
 
-OpenClaw security guardrails do not permit:
+Las guardas de seguridad de OpenClaw no permiten:
 
-- direct trade placement
-- broker-order mutation outside the execution service
-- shell command passthrough
-- credential inspection
-- secret export
-- unbounded risk changes
+- colocación directa de operaciones
+- mutación de órdenes del broker fuera del servicio de ejecución
+- paso a través de comandos de shell
+- inspección de credenciales
+- exportación de secretos
+- cambios de riesgo no acotados
 
-Those actions remain outside the command center even in supervised demo mode.
+Esas acciones permanecen fuera del centro de comandos incluso en modo demo supervisado.

@@ -1,140 +1,140 @@
-# Windows Deployment And Local Setup Guide
+# Guía de Despliegue e Instalación Local en Windows
 
-## Scope
+## Alcance
 
-This guide is for a local Windows setup with these assumptions:
+Esta guía es para una instalación local de Windows con estas suposiciones:
 
-- Windows machine
-- MetaTrader 5 installed locally
-- XM demo account available
-- Python 3.11 or newer installed
-- repository already cloned locally
-- intended run order is backtest, then paper mode, then live mode against the XM demo account
+- Máquina Windows
+- MetaTrader 5 instalado localmente
+- Cuenta demo de XM disponible
+- Python 3.11 o más reciente instalado
+- repositorio ya clonado localmente
+- el orden de ejecución previsto es backtest, luego modo paper, luego modo live contra la cuenta demo de XM
 
-In this repository, "demo live mode" means the application runs in `live` mode but the connected XM account is a demo account.
+En este repositorio, "modo demo live" significa que la aplicación se ejecuta en modo `live` pero la cuenta XM conectada es una cuenta demo.
 
-## 1. Python Environment Setup
+## 1. Configuración del Entorno Python
 
-Open PowerShell and move into the repository root:
+Abre PowerShell y muévete a la raíz del repositorio:
 
 ```powershell
 Set-Location <repo-root>
 ```
 
-Check Python:
+Verifica Python:
 
 ```powershell
 python --version
 ```
 
-Expected result:
+Resultado esperado:
 
-- Python 3.11 or newer is available on `PATH`
+- Python 3.11 o más reciente está disponible en `PATH`
 
-Create the virtual environment if it does not already exist:
+Crea el entorno virtual si no existe todavía:
 
 ```powershell
 python -m venv .venv
 ```
 
-Activate it when you want to run commands manually:
+Actívalo cuando quieras ejecutar comandos manualmente:
 
 ```powershell
 .\.venv\Scripts\Activate.ps1
 ```
 
-## 2. Dependency Installation
+## 2. Instalación de Dependencias
 
-The repository includes a bootstrap script that performs the standard local setup:
+El repositorio incluye un script de bootstrap que realiza la configuración local estándar:
 
 ```powershell
 .\scripts\bootstrap_windows.ps1
 ```
 
-What it does:
+Lo que hace:
 
-- creates `.venv` if needed
-- upgrades `pip`
-- installs the project and dev dependencies
-- copies `.env.example` to `.env` if `.env` is missing
-- initializes the local SQLite database
+- crea `.venv` si es necesario
+- actualiza `pip`
+- instala el proyecto y las dependencias de desarrollo
+- copia `.env.example` a `.env` si falta `.env`
+- inicializa la base de datos SQLite local
 
-If you prefer to install manually:
+Si prefieres instalar manualmente:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install --upgrade pip
 .\.venv\Scripts\python.exe -m pip install -e ".[dev]"
 ```
 
-## 3. MT5 Terminal Preparation
+## 3. Preparación del Terminal MT5
 
-Prepare MetaTrader 5 before attempting any live bridge workflow:
+Prepara MetaTrader 5 antes de intentar cualquier flujo de trabajo con el puente en vivo:
 
-1. Start MetaTrader 5 manually.
-2. Log in to the XM demo account.
-3. Confirm the correct account type is shown in the terminal.
-4. Open the symbol and timeframe you plan to use, for example `EURUSD` on `M5`.
-5. Enable algorithmic trading in MT5.
-6. Keep the terminal running while you test the Python side.
+1. Inicia MetaTrader 5 manualmente.
+2. Inicia sesión en la cuenta demo de XM.
+3. Confirma que el tipo de cuenta correcto se muestra en el terminal.
+4. Abre el símbolo y el marco temporal que planeas usar, por ejemplo `EURUSD` en `M5`.
+5. Habilita el trading algorítmico en MT5.
+6. Mantén el terminal en ejecución mientras pruebas el lado de Python.
 
-Recommended checks inside MT5:
+Verificaciones recomendadas dentro de MT5:
 
-- `Tools -> Options -> Expert Advisors`:
-  - allow algorithmic trading
-  - allow imports only if your EA setup requires them
-- `Tools -> Options -> Community / Server`:
-  - confirm the terminal is connected and updating
+- `Herramientas -> Opciones -> Asesores Expertos`:
+  - permitir trading algorítmico
+  - permitir importaciones solo si tu configuración de EA lo requiere
+- `Herramientas -> Opciones -> Comunidad / Servidor`:
+  - confirma que el terminal está conectado y actualizando
 
-## 4. EA Installation In MetaTrader 5
+## 4. Instalación del EA en MetaTrader 5
 
-The preferred MT5 bridge EA in this repository is:
+El EA de puente MT5 preferido en este repositorio es:
 
 - `mql5/Experts/XMBridgeEA.mq5`
 
-Install it as follows:
+Instálalo de la siguiente manera:
 
-1. Open MetaEditor from MetaTrader 5.
-2. Open `XMBridgeEA.mq5`.
-3. Compile the EA.
-4. Confirm there are no compile errors.
-5. Attach the EA to the target chart in MetaTrader 5.
-6. Make sure the chart symbol and timeframe match your config.
+1. Abre MetaEditor desde MetaTrader 5.
+2. Abre `XMBridgeEA.mq5`.
+3. Compila el EA.
+4. Confirma que no hay errores de compilación.
+5. Adjunta el EA al gráfico objetivo en MetaTrader 5.
+6. Asegúrate de que el símbolo y el marco temporal del gráfico coincidan con tu configuración.
 
-After attaching the EA:
+Después de adjuntar el EA:
 
-- the EA should begin writing state payloads to the MT5 `MQL5\Files` area
-- the Python process should later be able to consume those state files
+- el EA debería comenzar a escribir payloads de estado en el área `MQL5\Files` de MT5
+- el proceso de Python debería poder consumir esos archivos de estado más tarde
 
-## 5. Folder Permissions For The File-Based Bridge
+## 5. Permisos de Carpetas para el Puente Basado en Archivos
 
-This repository uses a file-based local bridge between MT5 and Python.
+Este repositorio utiliza un puente local basado en archivos entre MT5 y Python.
 
-Repository bridge directories:
+Directorios del puente del repositorio:
 
 - `mql5/Files/inbound`
 - `mql5/Files/outbound`
 
-What to verify:
+Qué verificar:
 
-1. The Windows user running MT5 and PowerShell can read and write these directories.
-2. The MT5 terminal can access its own `MQL5\Files` folder.
-3. The EA and Python process agree on the same local file locations.
+1. El usuario de Windows que ejecuta MT5 y PowerShell puede leer y escribir en estos directorios.
+2. El terminal MT5 puede acceder a su propia carpeta `MQL5\Files`.
+3. El EA y el proceso de Python coinciden en las mismas ubicaciones de archivos locales.
 
-Recommended checks:
+Verificaciones recomendadas:
 
-- create and delete a test file in both bridge directories from PowerShell
-- confirm MT5 is not installed under a location with restrictive permissions that block file writes
-- avoid placing the repository under a synchronized folder that may lock JSON files during writes
+- crea y elimina un archivo de prueba en ambos directorios del puente desde PowerShell
+- confirma que MT5 no está instalado en una ubicación con permisos restrictivos que bloqueen las escrituras de archivos
+- evita colocar el repositorio en una carpeta sincronizada que pueda bloquear archivos JSON durante las escrituras
 
-## 6. Environment Variable Setup
+## 6. Configuración de Variables de Entorno
 
-Copy `.env.example` to `.env` if bootstrap did not already do it:
+Copia `.env.example` a `.env` si el bootstrap no lo hizo ya:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Populate at minimum:
+Completa como mínimo:
 
 ```text
 XM_MT5_LOGIN=<your-xm-demo-login>
@@ -147,19 +147,19 @@ CODEX_MAINTENANCE_ENABLED=true
 LOCAL_CONTROL_ENABLED=true
 ```
 
-Notes:
+Notas:
 
-- use the actual MT5 executable path installed on your machine
-- keep `.env` out of source control
-- `LOCAL_CONTROL_TOKEN` is only needed when `config/control-center.yaml` sets `auth.required: true`
-- `config/control-center.yaml` defaults to standalone local control, so a gateway heartbeat is not required for normal local startup
-- review `docs/secrets-handling.md` before publishing the repository or sharing screenshots
-- an XM demo account is still used with repository `live` mode if real broker execution is intended against the demo account
-- `data/news/rss_primary.json` and `data/news/manual_ops.json` can safely stay as `[]` until you have a local approved headline feed; the self-check will then report a healthy-empty source instead of a missing source
+- usa la ruta real del ejecutable MT5 instalado en tu máquina
+- mantén `.env` fuera del control de código fuente
+- `LOCAL_CONTROL_TOKEN` solo es necesario cuando `config/control-center.yaml` establece `auth.required: true`
+- `config/control-center.yaml` por defecto usa control local independiente, por lo que no se requiere un latido de gateway para el arranque local normal
+- revisa `docs/secrets-handling.md` antes de publicar el repositorio o compartir capturas de pantalla
+- una cuenta demo de XM todavía se usa con el modo `live` del repositorio si se pretende ejecución real del broker contra la cuenta demo
+- `data/news/rss_primary.json` y `data/news/manual_ops.json` pueden permanecer como `[]` hasta que tengas una fuente de titulares aprobada local; la autoverificación informará entonces una fuente saludable-vacía en lugar de una fuente faltante
 
-## 7. YAML Config Setup
+## 7. Configuración YAML
 
-Review these files before running:
+Revisa estos archivos antes de ejecutar:
 
 - `config/base.yaml`
 - `config/backtest.yaml`
@@ -168,148 +168,148 @@ Review these files before running:
 - `config/news.yaml`
 - `config/failover.yaml`
 
-At minimum, confirm:
+Como mínimo, confirma:
 
 - `broker.symbol`
 - `broker.timeframe`
-- `risk.*` limits
+- límites de `risk.*`
 - `execution.bridge_inbound_dir`
 - `execution.bridge_outbound_dir`
 - `monitoring.logs_dir`
 - `integrations.failover_policy_file`
-- `config/control-center.yaml` if local operator control is enabled
-- leave `connectivity.gateway_enabled: false` unless you intentionally run an external local gateway
+- `config/control-center.yaml` si el control local del operador está habilitado
+- deja `connectivity.gateway_enabled: false` a menos que intencionales ejecutar un gateway externo local
 
-For a first local run, keep settings conservative:
+Para una primera ejecución local, mantén configuraciones conservadoras:
 
-- one symbol only
-- default risk values
-- no manual expansion of spread or exposure limits
+- solo un símbolo
+- valores de riesgo predeterminados
+- sin expansión manual de límites de spread o exposición
 
-## 8. Backtest Execution
+## 8. Ejecución de Backtest
 
-Run the startup checks first:
+Ejecuta primero las comprobaciones de arranque:
 
 ```powershell
 .\scripts\run_self_check.ps1 --mode backtest
 ```
 
-Then run the backtest:
+Luego ejecuta el backtest:
 
 ```powershell
 .\scripts\run_backtest.ps1
 ```
 
-What to review after the run:
+Qué revisar después de la ejecución:
 
-- generated report files under `reports\backtests\`
-- trade log export
-- equity curve output
-- any failure reason summaries
+- archivos de informe generados bajo `reports\backtests\`
+- exportación del registro de operaciones
+- salida de la curva de equity
+- cualquier resumen de razones de fallo
 
-This is the safest first execution path because it does not require live MT5 interaction.
+Esta es la ruta de ejecución inicial más segura porque no requiere interacción en vivo con MT5.
 
-## 9. Paper Trading Execution
+## 9. Ejecución de Paper Trading
 
-Run the self-check:
+Ejecuta la autoverificación:
 
 ```powershell
 .\scripts\run_self_check.ps1 --mode paper
 ```
 
-Then start paper mode:
+Luego inicia el modo paper:
 
 ```powershell
 .\scripts\run_paper.ps1
 ```
 
-Paper mode reuses the live decision pipeline but does not place broker orders. Use it to confirm:
+El modo paper reutiliza el pipeline de decisiones en vivo pero no coloca órdenes de broker. Úsalo para confirmar:
 
-- strategy output looks reasonable
-- news gate behavior is sane
-- risk blocks occur when expected
-- simulated fills and logs are written correctly
+- la salida de la estrategia parece razonable
+- el comportamiento de la puerta de noticias es coherente
+- los bloqueos de riesgo ocurren cuando se esperan
+- los rellenos simulados y los registros se escriben correctamente
 
-## 10. Demo Live Mode Execution
+## 10. Ejecución del Modo Demo Live
 
-Use this only after backtest and paper mode are behaving as expected.
+Usa esto solo después de que el backtest y el modo paper se comporten según lo esperado.
 
-First, confirm MT5 connectivity:
+Primero, confirma la conectividad de MT5:
 
 ```powershell
 .\scripts\run_self_check.ps1 --mode live
 ```
 
-The startup self-check now reports these operator-facing items directly:
+La autoverificación de arranque ahora reporta directamente estos elementos orientados al operador:
 
-- MT5 connectivity
-- Telegram notification status
-- Telegram control status
-- Codex availability
-- news collector status
-- failover mode
-- duplicate runtime process detection
-- reconciliation health
-- local control health
+- conectividad MT5
+- estado de notificación de Telegram
+- estado de control de Telegram
+- disponibilidad de Codex
+- estado del colector de noticias
+- modo de failover
+- detección de proceso de runtime duplicado
+- salud de reconciliación
+- salud del control local
 
-Then start live mode:
+Luego inicia el modo live:
 
 ```powershell
 .\scripts\run_live.ps1
 ```
 
-Important clarification:
+Aclaración importante:
 
-- this repository's `live` mode means the Python process expects MT5 connectivity and may publish live execution decisions
-- if your XM account is a demo account, you are still safely testing on a broker demo environment even though the repo mode is `live`
+- el modo `live` de este repositorio significa que el proceso de Python espera conectividad con MT5 y puede publicar decisiones de ejecución en vivo
+- si tu cuenta de XM es una cuenta demo, todavía estás probando de forma segura en un entorno demo del broker aunque el modo del repositorio sea `live`
 
-Before starting live mode:
+Antes de iniciar el modo live:
 
-- MT5 must already be open
-- the XM demo account must already be logged in
-- the EA must already be attached to the correct chart
-- bridge directories must already be writable
+- MT5 ya debe estar abierto
+- la cuenta demo de XM ya debe estar conectada
+- el EA ya debe estar adjunto al gráfico correcto
+- los directorios del puente ya deben ser escribibles
 
-## 10A. Supervised XM Demo Launch
+## 10A. Lanzamiento Supervisado de XM Demo
 
-For the first supervised XM demo session, use this sequence instead of launching `live` mode and walking away.
+Para la primera sesión supervisada de XM demo, usa esta secuencia en lugar de lanzar el modo `live` y alejarte.
 
-1. Run the live self-check:
+1. Ejecuta la autoverificación live:
 
 ```powershell
 .\scripts\run_self_check.ps1 --mode live
 ```
 
-2. Run the supervised validator before launch:
+2. Ejecuta el validador supervisado antes del lanzamiento:
 
 ```powershell
 .\scripts\run_live_validation.ps1 -OperatorSummary
 ```
 
-3. Start the live coordinator:
+3. Inicia el coordinador live:
 
 ```powershell
 .\scripts\run_live.ps1
 ```
 
-4. After the first processed live bar, capture a restart baseline:
+4. Después de la primera barra live procesada, captura una línea base de reinicio:
 
 ```powershell
 .\scripts\validate_restart_dedupe.ps1 -Action capture -OperatorSummary
 ```
 
-5. Stop and restart the live coordinator before the next bar closes.
-6. Compare the restart baseline:
+5. Detén y reinicia el coordinador live antes de que cierre la siguiente barra.
+6. Compara la línea base de reinicio:
 
 ```powershell
 .\scripts\validate_restart_dedupe.ps1 -Action compare -OperatorSummary
 ```
 
-7. Continue supervised operation only if `restart_dedupe_check` passes.
+7. Continúa la operación supervisada solo si `restart_dedupe_check` pasa.
 
-## 11. Logs And Dashboard Checks
+## 11. Verificaciones de Registros y Dashboard
 
-After each run, inspect:
+Después de cada ejecución, inspecciona:
 
 - `logs\<mode>\audit_events.jsonl`
 - `logs\<mode>\alerts.jsonl`
@@ -318,166 +318,166 @@ After each run, inspect:
 - `logs\<mode>\dashboards\`
 - `data\xm_bot.sqlite3`
 
-What to look for:
+Qué buscar:
 
-- startup self-check completion
-- config load audit entry
-- signal creation
-- risk decisions
-- blocked-trade reasons
-- execution attempt and outcome records
-- failover or news-gate alerts
+- finalización de la autoverificación de arranque
+- entrada de auditoría de carga de configuración
+- creación de señal
+- decisiones de riesgo
+- razones de operaciones bloqueadas
+- registros de intento y resultado de ejecución
+- alertas de failover o puerta de noticias
 
-For live mode specifically, also confirm:
+Para el modo live específicamente, también confirma:
 
-- fresh `state_*.json` files appear in the outbound bridge location
-- `decision_*.json` files appear in the inbound bridge location when trades are approved
-- `execution_*.json` files are produced by the EA after decision handling
+- archivos `state_*.json` frescos aparecen en la ubicación de salida del puente
+- archivos `decision_*.json` aparecen en la ubicación de entrada del puente cuando se aprueban operaciones
+- archivos `execution_*.json` son producidos por el EA después del manejo de decisiones
 
-## 11A. Log Verification Guidance
+## 11A. Guía de Verificación de Registros
 
-During supervised XM demo operation, verify the following:
+Durante la operación supervisada de XM demo, verifica lo siguiente:
 
-- Decision ID continuity:
-  - inspect the latest watermark in `data\xm_bot.sqlite3`
-  - confirm the same `decision_id` appears in the bridge decision record when an order was routed
-  - confirm the same `decision_id` appears in `execution_*.json`, execution outcome storage, and reconciliation storage
-- Duplicate suppression:
-  - after a controlled restart on the same bar, run `.\scripts\validate_demo_operation.ps1 --mode live --compare-baseline ...`
-  - confirm `restart_dedupe_check` passes and no extra `execution_attempt` was recorded for the same `decision_id`
-- News blocking or reduced-risk decisions:
-  - inspect `logs\live\news_gate_audit.jsonl`
-  - inspect `logs\live\audit_events.jsonl` for `news_gate`, `risk_decision`, and `blocked_trade`
-  - confirm reduced-risk or review-required reasons are explicit and time-bounded
-  - confirm the latest bounded analysis chain is visible in `/status` or the local control status export
-- Failover behavior:
-  - inspect `logs\live\audit_events.jsonl` for `failover_event`
-  - inspect `logs\live\alerts.jsonl` for the matching failover alert
-  - confirm the active fallback mode matches the expected no-new-trades or review-required behavior
-- Reconciliation outcomes:
-  - inspect the latest execution reconciliation rows in `data\xm_bot.sqlite3`
-  - confirm status is `confirmed`, `mismatch`, or `deferred`
-  - treat repeated `deferred` or `pending` outcomes as an operational incident
+- Continuidad del ID de decisión:
+  - inspecciona la última marca de agua en `data\xm_bot.sqlite3`
+  - confirma que el mismo `decision_id` aparece en el registro de decisión del puente cuando se enrutó una orden
+  - confirma que el mismo `decision_id` aparece en `execution_*.json`, el almacenamiento de resultados de ejecución y el almacenamiento de reconciliación
+- Supresión de duplicados:
+  - después de un reinicio controlado en la misma barra, ejecuta `.\scripts\validate_demo_operation.ps1 --mode live --compare-baseline ...`
+  - confirma que `restart_dedupe_check` pasa y no se registró ningún `execution_attempt` adicional para el mismo `decision_id`
+- Bloqueos de noticias o decisiones de riesgo reducido:
+  - inspecciona `logs\live\news_gate_audit.jsonl`
+  - inspecciona `logs\live\audit_events.jsonl` para `news_gate`, `risk_decision` y `blocked_trade`
+  - confirma que las razones de riesgo reducido o revisión requerida son explícitas y acotadas en el tiempo
+  - confirma que la última cadena de análisis acotado es visible en `/status` o la exportación de estado de control local
+- Comportamiento de failover:
+  - inspecciona `logs\live\audit_events.jsonl` para `failover_event`
+  - inspecciona `logs\live\alerts.jsonl` para la alerta de failover correspondiente
+  - confirma que el modo de respaldo activo coincide con el comportamiento esperado de sin-nuevas-operaciones o revisión-requerida
+- Resultados de reconciliación:
+  - inspecciona las últimas filas de reconciliación de ejecución en `data\xm_bot.sqlite3`
+  - confirma que el estado es `confirmed`, `mismatch` o `deferred`
+  - trata resultados repetidos de `deferred` o `pending` como un incidente operativo
 
-## 12. Common Troubleshooting
+## 12. Solución de Problemas Comunes
 
-### MT5 connectivity not detected
+### Conectividad MT5 no detectada
 
-Check:
+Verifica:
 
-- MT5 is open
-- the XM demo account is logged in
-- `XM_MT5_PATH` matches the installed terminal
-- `.\scripts\run_self_check.ps1 --mode live` succeeds
+- MT5 está abierto
+- la cuenta demo de XM está conectada
+- `XM_MT5_PATH` coincide con el terminal instalado
+- `.\scripts\run_self_check.ps1 --mode live` tiene éxito
 
-### EA is attached but no state files appear
+### El EA está adjunto pero no aparecen archivos de estado
 
-Check:
+Verifica:
 
-- algorithmic trading is enabled
-- the EA compiled successfully
-- the chart symbol and timeframe match config
-- the EA has permission to write files
-- the terminal was restarted after EA changes if needed
+- el trading algorítmico está habilitado
+- el EA compiló con éxito
+- el símbolo y marco temporal del gráfico coinciden con la configuración
+- el EA tiene permiso para escribir archivos
+- el terminal fue reiniciado después de cambios en el EA si es necesario
 
-### Python live mode runs but reports stale or missing state
+### El modo live de Python se ejecuta pero reporta estado obsoleto o faltante
 
-Check:
+Verifica:
 
-- `mql5/Files/outbound` is receiving fresh files
-- Windows Defender or another tool is not locking JSON files
-- repository and MT5 bridge directories match the configured paths
-- the system clock is correct
+- `mql5/Files/outbound` está recibiendo archivos frescos
+- Windows Defender u otra herramienta no está bloqueando archivos JSON
+- el repositorio y los directorios del puente MT5 coinciden con las rutas configuradas
+- el reloj del sistema es correcto
 
-### Orders are blocked immediately
+### Las órdenes se bloquean inmediatamente
 
-Check:
+Verifica:
 
-- news gate output
-- spread limits
-- session filter
-- drawdown and daily loss guards
-- kill switch file presence
-- duplicate `decision_id` conditions from prior runs
+- salida de la puerta de noticias
+- límites de spread
+- filtro de sesión
+- guardas de drawdown y pérdida diaria
+- presencia de archivo kill switch
+- condiciones de `decision_id` duplicado de ejecuciones anteriores
 
-### SQLite or log writes fail
+### Las escrituras en SQLite o en el registro fallan
 
-Check:
+Verifica:
 
-- folder permissions
-- disk space
-- whether the repo is inside a restricted or sync-locked folder
+- permisos de carpeta
+- espacio en disco
+- si el repositorio está dentro de una carpeta restringida o bloqueada por sincronización
 
-## Known Pitfalls On Windows Paths
+## Problemas Conocidos en Rutas de Windows
 
-- Paths with spaces are supported, but quote them when running manual commands.
-- `XM_MT5_PATH` must point to the actual `terminal64.exe` in the installed MT5 location.
-- Avoid mixing forward and backward slashes inside `.env` unless you are consistent.
-- Avoid very long nested paths when possible.
-- If the repo is under `OneDrive`, Dropbox, or another synced folder, file locks can interfere with the bridge.
+- Las rutas con espacios son compatibles, pero cítalas al ejecutar comandos manuales.
+- `XM_MT5_PATH` debe apuntar al `terminal64.exe` real en la ubicación MT5 instalada.
+- Evita mezclar barras inclinadas hacia adelante y hacia atrás en `.env` a menos que seas consistente.
+- Evita rutas anidadas muy largas cuando sea posible.
+- Si el repositorio está bajo `OneDrive`, Dropbox u otra carpeta sincronizada, los bloqueos de archivos pueden interferir con el puente.
 
-## Terminal Restart Notes
+## Notas de Reinicio del Terminal
 
-Restart MT5 when any of the following changes occur:
+Reinicia MT5 cuando ocurra cualquiera de los siguientes cambios:
 
-- the EA source was recompiled
-- the bridge directories changed
-- the account login changed
-- the terminal stopped updating quotes
-- expert permissions were changed
+- el código fuente del EA fue recompilado
+- los directorios del puente cambiaron
+- el inicio de sesión de la cuenta cambió
+- el terminal dejó de actualizar cotizaciones
+- se cambiaron los permisos de expertos
 
-After restart:
+Después del reinicio:
 
-1. log back into the XM demo account
-2. reopen the target chart
-3. reattach the EA if needed
-4. verify state files are being produced again
+1. vuelve a iniciar sesión en la cuenta demo de XM
+2. vuelve a abrir el gráfico objetivo
+3. vuelve a adjuntar el EA si es necesario
+4. verifica que los archivos de estado se estén produciendo de nuevo
 
-## File Permission Notes
+## Notas de Permisos de Archivos
 
-Use the same Windows user account for MT5 and PowerShell when possible. This avoids common issues where:
+Usa la misma cuenta de usuario de Windows para MT5 y PowerShell cuando sea posible. Esto evita problemas comunes donde:
 
-- Python can read a directory that MT5 cannot write
-- MT5 writes to a terminal-local folder that the repo does not monitor
-- antivirus or Windows security features block rapid JSON file creation
+- Python puede leer un directorio que MT5 no puede escribir
+- MT5 escribe en una carpeta local del terminal que el repositorio no monitorea
+- el antivirus o las características de seguridad de Windows bloquean la creación rápida de archivos JSON
 
-If needed, test bridge access manually by writing a small file to both bridge directories from PowerShell.
+Si es necesario, prueba el acceso al puente manualmente escribiendo un archivo pequeño en ambos directorios del puente desde PowerShell.
 
-## How To Verify MT5 Connectivity
+## Cómo Verificar la Conectividad MT5
 
-Use all of the following:
+Usa todo lo siguiente:
 
-1. In MT5, confirm quotes are updating.
-2. In MT5, confirm the XM demo account is connected.
-3. Run:
+1. En MT5, confirma que las cotizaciones se están actualizando.
+2. En MT5, confirma que la cuenta demo de XM está conectada.
+3. Ejecuta:
 
 ```powershell
 .\scripts\run_self_check.ps1 --mode live
 ```
 
-4. Confirm the self-check does not report MT5 terminal probe errors.
-5. Confirm fresh `state_*.json` files are appearing in the bridge outbound directory.
+4. Confirma que la autoverificación no reporta errores de sondeo del terminal MT5.
+5. Confirma que archivos `state_*.json` frescos aparecen en el directorio de salida del puente.
 
-## Safe First-Run Checklist
+## Lista de Verificación para la Primera Ejecución Segura
 
-Use this exact order:
+Usa este orden exacto:
 
-1. run bootstrap
-2. populate `.env`
-3. review `config/base.yaml`, `config/news.yaml`, and `config/failover.yaml`
-4. verify MT5 login on the XM demo account
-5. compile and attach `XMBridgeEA.mq5`
-6. confirm bridge directory permissions
-7. run `.\scripts\run_self_check.ps1 --mode backtest`
-8. run `.\scripts\run_backtest.ps1`
-9. run `.\scripts\run_self_check.ps1 --mode paper`
-10. run `.\scripts\run_paper.ps1`
-11. review logs and reports
-12. run `.\scripts\run_self_check.ps1 --mode live`
-13. only then run `.\scripts\run_live.ps1`
-14. for the first supervised XM demo session, run the validator and restart-dedupe sequence from `docs/supervised-demo-checklist.md`
+1. ejecuta bootstrap
+2. completa `.env`
+3. revisa `config/base.yaml`, `config/news.yaml` y `config/failover.yaml`
+4. verifica el inicio de sesión de MT5 en la cuenta demo de XM
+5. compila y adjunta `XMBridgeEA.mq5`
+6. confirma los permisos del directorio del puente
+7. ejecuta `.\scripts\run_self_check.ps1 --mode backtest`
+8. ejecuta `.\scripts\run_backtest.ps1`
+9. ejecuta `.\scripts\run_self_check.ps1 --mode paper`
+10. ejecuta `.\scripts\run_paper.ps1`
+11. revisa registros e informes
+12. ejecuta `.\scripts\run_self_check.ps1 --mode live`
+13. solo entonces ejecuta `.\scripts\run_live.ps1`
+14. para la primera sesión supervisada de XM demo, ejecuta el validador y la secuencia de deduplicación de reinicio de `docs/supervised-demo-checklist.md`
 
-## Related Documents
+## Documentos Relacionados
 
 - `docs/architecture.md`
 - `docs/execution-rules.md`

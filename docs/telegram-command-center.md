@@ -1,23 +1,23 @@
-# Telegram Command Center
+# Centro de Comandos de Telegram
 
-## Purpose
+## Propósito
 
-This panel exposes the bounded local command center through a persistent Telegram bottom keyboard plus inline confirmations for sensitive actions.
+Este panel expone el centro de comandos local acotado a través de un teclado inferior persistente de Telegram más confirmaciones en línea para acciones sensibles.
 
-It is intended for supervised operation only.
+Está destinado únicamente para operación supervisada.
 
-It does not:
+No:
 
-- place trades directly
-- submit free-text buy or sell requests
-- bypass the MT5 execution path
-- bypass the Python risk engine
+- coloca operaciones directamente
+- envía solicitudes de compra o venta de texto libre
+- elude la ruta de ejecución de MT5
+- elude el motor de riesgo de Python
 
-## Persistent Main Menu
+## Menú Principal Persistente
 
-The bot keeps a mobile-friendly bottom keyboard available like a commercial operator bot.
+El bot mantiene un teclado inferior amigable para móviles disponible como un bot de operador comercial.
 
-Main menu layout:
+Diseño del menú principal:
 
 - `Operacion`
 - `Estado y cuenta`
@@ -27,7 +27,7 @@ Main menu layout:
 - `Menu principal`
 - `Back`
 
-Section submenus:
+Submenús de sección:
 
 - `Operacion`
   - `Iniciar bot`
@@ -85,7 +85,7 @@ Section submenus:
   - `Back`
   - `Menu principal`
 
-The main keyboard is restored automatically on:
+El teclado principal se restaura automáticamente en:
 
 - `/start`
 - `/menu`
@@ -96,18 +96,18 @@ The main keyboard is restored automatically on:
 - `cancel`
 - `Back`
 
-Main-menu buttons are globally reserved even while the bot is waiting for text input.
-If the operator is inside `Set symbols`, `Set meta USD`, or `Set loss USD` and presses a menu button such as `Estado`, `Symbols hoy`, or `Cuenta`, the menu action takes precedence and the pending text capture is interrupted safely.
+Los botones del menú principal están globalmente reservados incluso mientras el bot espera entrada de texto.
+Si el operador está dentro de `Set symbols`, `Set meta USD` o `Set loss USD` y presiona un botón de menú como `Estado`, `Symbols hoy` o `Cuenta`, la acción del menú tiene precedencia y la captura de texto pendiente se interrumpe de forma segura.
 
-If the operator hides the keyboard manually, it can be restored with:
+Si el operador oculta el teclado manualmente, se puede restaurar con:
 
 - `/menu`
 - `/help`
 - `Menu principal`
 
-## Buttons and Actions
+## Botones y Acciones
 
-Read-only:
+Solo lectura:
 
 - `Estado`
 - `Cuenta`
@@ -138,12 +138,12 @@ Read-only:
 - `Modo normal`
 - `Modo verbose`
 
-Navigation:
+Navegación:
 
 - `Menu principal`
 - `Back`
 
-Sensitive with explicit confirmation:
+Sensibles con confirmación explícita:
 
 - `Iniciar bot`
 - `Pausar`
@@ -155,7 +155,7 @@ Sensitive with explicit confirmation:
 - `Modo PAPER`
 - `Modo DEMO`
 
-Additional bounded controls remain available as slash commands or legacy inline actions:
+Los controles acotados adicionales siguen disponibles como comandos slash o acciones en línea legacy:
 
 - `/health`
 - `/validate-demo`
@@ -169,39 +169,39 @@ Additional bounded controls remain available as slash commands or legacy inline 
 - `/set-mode-real`
 - `/export-audit`
 
-## Safety model
+## Modelo de Seguridad
 
-- Telegram only acts as an operator interface.
-- Every button press becomes a structured local command request.
-- Navigation stays on the persistent reply keyboard; only sensitive confirmations use inline buttons.
-- Every request carries:
+- Telegram solo actúa como interfaz del operador.
+- Cada pulsación de botón se convierte en una solicitud de comando local estructurada.
+- La navegación permanece en el teclado de respuesta persistente; solo las confirmaciones sensibles usan botones en línea.
+- Cada solicitud lleva:
   - `correlation_id`
   - `requested_by`
   - `source_channel=telegram-bot`
-  - local control token
-- Sensitive actions require a second confirmation tap before execution.
-- Allowed operator access is restricted by `chat_id`.
-- Daily PnL limit changes are USD-only, require confirmation, and persist across restarts.
-- Trading for the current day can be enabled or disabled manually without weakening hard risk controls.
-- Allowed symbols for the current day must stay inside the configured symbol allowlist.
-- When the daily target or daily loss limit is hit, the runtime stops opening new trades for the current trading day.
-- If `daily_stop_close_only_mode=true`, the bot may continue bounded management of already-open positions.
-- The opportunity layer now scans only the configured allowed symbol universe and the current day allowlist.
-- The AI chooses one bounded `primary_focus_symbol`, keeps a small secondary watchlist, and may rotate only when score advantage and cooldown rules allow it.
-- `Mercado elegido ahora`, `Ranking actual`, `Por que cambio`, and `Estado contexto` expose symbol selection without bypassing the pretrade/news gate, risk engine, execution authority, or reconciliation checks.
-- Runtime account mode selection is bounded to `PAPER`, `DEMO`, and `REAL`.
-- `PAPER` and `DEMO` can be selected directly from Telegram with the normal confirmation flow.
-- `REAL` is visible but locked by default, and Telegram alone cannot unlock it.
-- `REAL` requires both:
-  - the normal Telegram confirmation flow
-  - a local manual unlock condition via the configured file or env gate
-- Main-menu restoration is idempotent during normal operation: action responses reuse the same persistent keyboard instead of reposting a fragile panel.
-- `Estado` always returns a compact status card instead of a generic command dump.
-- `Back` and `Menu principal` cancel any pending text-entry flow and restore the last safe menu state.
+  - token de control local
+- Las acciones sensibles requieren una segunda pulsación de confirmación antes de la ejecución.
+- El acceso del operador permitido está restringido por `chat_id`.
+- Los cambios de límite de PnL diario son solo en USD, requieren confirmación y persisten a través de los reinicios.
+- El trading para el día actual puede habilitarse o deshabilitarse manualmente sin debilitar los controles de riesgo rígidos.
+- Los símbolos permitidos para el día actual deben permanecer dentro de la lista de permitidos de símbolos configurada.
+- Cuando se alcanza el objetivo diario o el límite de pérdida diaria, el runtime deja de abrir nuevas operaciones para el día de trading actual.
+- Si `daily_stop_close_only_mode=true`, el bot puede continuar la gestión acotada de posiciones ya abiertas.
+- La capa de oportunidad ahora escanea solo el universo de símbolos permitidos configurado y la lista de permitidos del día actual.
+- La IA elige un `primary_focus_symbol` acotado, mantiene una pequeña lista de seguimiento secundaria y puede rotar solo cuando las reglas de ventaja de puntuación y enfriamiento lo permiten.
+- `Mercado elegido ahora`, `Ranking actual`, `Por que cambio` y `Estado contexto` exponen la selección de símbolos sin eludir la puerta de pretrade/noticias, el motor de riesgo, la autoridad de ejecución ni las comprobaciones de reconciliación.
+- La selección del modo de cuenta de runtime está acotada a `PAPER`, `DEMO` y `REAL`.
+- `PAPER` y `DEMO` pueden seleccionarse directamente desde Telegram con el flujo de confirmación normal.
+- `REAL` es visible pero bloqueado por defecto, y Telegram por sí solo no puede desbloquearlo.
+- `REAL` requiere ambos:
+  - el flujo de confirmación normal de Telegram
+  - una condición de desbloqueo manual local mediante el archivo configurado o la puerta de entorno
+- La restauración del menú principal es idempotente durante la operación normal: las respuestas de acción reutilizan el mismo teclado persistente en lugar de volver a publicar un panel frágil.
+- `Estado` siempre devuelve una tarjeta de estado compacta en lugar de un volcado de comandos genérico.
+- `Back` y `Menu principal` cancelan cualquier flujo de entrada de texto pendiente y restauran el último estado seguro del menú.
 
-## Environment
+## Entorno
 
-Configure locally in `.env`:
+Configura localmente en `.env`:
 
 ```env
 TELEGRAM_CONTROL_ENABLED=true
@@ -212,20 +212,20 @@ TELEGRAM_CONTROL_POLL_INTERVAL_SECONDS=3
 LOCAL_CONTROL_TOKEN=<raw-local-control-token-for-local-gateways>
 ```
 
-Notes:
+Notas:
 
-- `LOCAL_CONTROL_TOKEN_SHA256` can be set explicitly.
-- If only `LOCAL_CONTROL_TOKEN` is present, the command-center loader derives the SHA-256 hash locally.
-- `TELEGRAM_CHAT_ID` is used as a fallback operator allowlist entry if `TELEGRAM_OPERATOR_CHAT_IDS` is not set.
-- `TELEGRAM_PANEL_REFRESH_COOLDOWN_SECONDS` is optional. If unset, the panel refresh cooldown comes from `config/base.yaml`.
-- `config/control-center.yaml` defines the runtime-mode defaults and the `REAL` unlock gates:
+- `LOCAL_CONTROL_TOKEN_SHA256` puede configurarse explícitamente.
+- Si solo está presente `LOCAL_CONTROL_TOKEN`, el cargador del centro de comandos deriva el hash SHA-256 localmente.
+- `TELEGRAM_CHAT_ID` se usa como entrada de lista de permitidos del operador de respaldo si `TELEGRAM_OPERATOR_CHAT_IDS` no está configurado.
+- `TELEGRAM_PANEL_REFRESH_COOLDOWN_SECONDS` es opcional. Si no está configurado, el cooldown de actualización del panel proviene de `config/base.yaml`.
+- `config/control-center.yaml` define los valores predeterminados del modo de runtime y las puertas de desbloqueo de `REAL`:
   - `local_control.runtime_modes.default_mode`
   - `local_control.real_mode_unlock.unlock_file`
   - `local_control.real_mode_unlock.unlock_env`
 
-## Commands
+## Comandos
 
-Telegram command suggestions are refreshed with:
+Las sugerencias de comandos de Telegram se actualizan con:
 
 - `/start`
 - `/menu`
@@ -255,213 +255,213 @@ Telegram command suggestions are refreshed with:
 - `/modo_normal`
 - `/modo_verbose`
 
-Telegram only accepts bot-command names with lowercase letters, digits, and underscores.
-The runtime still accepts the older hyphenated aliases such as `/show-current-mode`, but command suggestions use underscore forms to avoid `setMyCommands` failures.
+Telegram solo acepta nombres de comandos de bot con letras minúsculas, dígitos y guiones bajos.
+El runtime todavía acepta los alias con guion más antiguos como `/show-current-mode`, pero las sugerencias de comandos usan formas con guion bajo para evitar fallos en `setMyCommands`.
 
-## Operator Messaging
+## Mensajería del Operador
 
-Telegram now uses a two-layer operator messaging model.
+Telegram usa ahora un modelo de mensajería de operador de dos capas.
 
-Default operator view:
+Vista predeterminada del operador:
 
 - `SIMPLE`
-- short
-- emoji-based
-- plain Spanish
-- focused on:
-  - whether the bot traded or not
-  - whether it won or lost
-  - whether it is blocked or allowed
-  - what the operator should do now
+- corta
+- basada en emojis
+- español claro
+- enfocada en:
+  - si el bot operó o no
+  - si ganó o perdió
+  - si está bloqueado o permitido
+  - qué debe hacer el operador ahora
 
-Available presentation modes:
+Modos de presentación disponibles:
 
 - `Modo simple`
-  - shortest operator-facing messages
+  - mensajes más cortos dirigidos al operador
 - `Modo normal`
-  - short operator-facing messages with one extra context line
+  - mensajes cortos dirigidos al operador con una línea de contexto adicional
 - `Modo verbose`
-  - technical cards and detailed notification output
+  - tarjetas técnicas y salida de notificaciones detallada
 
-The current operator chat defaults to `SIMPLE`.
+El chat del operador actual tiene como valor predeterminado `SIMPLE`.
 
-Technical drill-down:
+Profundización técnica:
 
-- button: `Ver detalle tecnico`
-- commands: `/detalle` and `/debug`
+- botón: `Ver detalle tecnico`
+- comandos: `/detalle` y `/debug`
 
-`/detalle` and `/debug` show the last stored technical detail for the current chat, including:
+`/detalle` y `/debug` muestran el último detalle técnico almacenado para el chat actual, incluyendo:
 
-- reason codes
-- gate state
-- contextual and operational blockers
-- trace / correlation ids
-- reconciliation status when available
-- Codex auth / limit detail
-- launcher paths when relevant
+- códigos de razón
+- estado de la puerta
+- bloqueadores contextuales y operativos
+- IDs de trace / correlación
+- estado de reconciliación cuando está disponible
+- detalle de autenticación/límite de Codex
+- rutas de lanzadores cuando es relevante
 
-Default simplified cards:
+Tarjetas simplificadas predeterminadas:
 
 - `Estado`
-  - overall status emoji
-  - mode
-  - whether new entries are allowed
-  - whether daily stop has triggered
-  - main symbol
-  - main limitation in plain Spanish
-  - operator action now
+  - emoji de estado general
+  - modo
+  - si se permiten nuevas entradas
+  - si el stop diario se activó
+  - símbolo principal
+  - limitación principal en español claro
+  - acción del operador ahora
 - `Cuenta`
-  - broker balance / equity / free margin
-  - optional strategy capital
-  - main symbol
-  - open positions
-  - floating PnL
-  - whether new entries are allowed
-  - main limitation
-  - operator action now
+  - saldo / patrimonio / margen libre del broker
+  - capital de estrategia opcional
+  - símbolo principal
+  - posiciones abiertas
+  - PnL flotante
+  - si se permiten nuevas entradas
+  - limitación principal
+  - acción del operador ahora
 - `Riesgo hoy`
-  - realized PnL
-  - target / loss
-  - whether daily stop has triggered
-  - whether new entries are allowed
-  - main limitation
-  - operator action now
+  - PnL realizado
+  - objetivo / pérdida
+  - si el stop diario se activó
+  - si se permiten nuevas entradas
+  - limitación principal
+  - acción del operador ahora
 - `Rendimiento`
-  - closed trades
-  - wins / losses
-  - win rate
-  - realized PnL
-  - best trade
-  - last closed trade
+  - operaciones cerradas
+  - victorias / pérdidas
+  - tasa de victorias
+  - PnL realizado
+  - mejor operación
+  - última operación cerrada
 - `Activos`
-  - allowed symbols today
-  - monitored symbols
-  - current chart
-  - symbols with open positions
-  - eligibility today
+  - símbolos permitidos hoy
+  - símbolos monitoreados
+  - gráfico actual
+  - símbolos con posiciones abiertas
+  - elegibilidad hoy
 - `Universo de mercados`
-  - configured allowed universe
-  - symbols enabled today
-  - active watchlist
+  - universo permitido configurado
+  - símbolos habilitados hoy
+  - lista de seguimiento activa
 - `Mercado elegido ahora`
-  - primary focus symbol
-  - top alternatives
-  - one-line reason
-  - what is currently limiting entry
+  - símbolo de enfoque principal
+  - principales alternativas
+  - razón en una línea
+  - qué está limitando actualmente la entrada
 - `Ranking actual`
-  - ranked symbols
-  - opportunity score
-  - confidence band
-  - current selection action
+  - símbolos clasificados
+  - puntuación de oportunidad
+  - banda de confianza
+  - acción de selección actual
 - `Por que cambio`
-  - latest focus rotation
-  - previous symbol
-  - current symbol
-  - why the bot changed its opinion
+  - última rotación de enfoque
+  - símbolo anterior
+  - símbolo actual
+  - por qué el bot cambió de opinión
 - `Estado contexto`
-  - news/context quality
-  - execution health
-  - reconciliation health
-  - whether the bot should allow, reduce risk, hold off, or review
+  - calidad de noticias/contexto
+  - salud de ejecución
+  - salud de reconciliación
+  - si el bot debe permitir, reducir riesgo, esperar o revisar
 - `Ultimas operaciones`
-  - short recent-trade lines only
+  - solo líneas cortas de operaciones recientes
 - `Codex status` / `Tokens Codex`
-  - connected or not
-  - limit ok or not
-  - action needed or not
-  - launcher path only when needed
+  - conectado o no
+  - límite ok o no
+  - acción necesaria o no
+  - ruta del lanzador solo cuando es necesaria
 
-Live notifications also default to simplified operator text in normal operation.
-Technical notification detail remains available through the same drill-down path.
+Las notificaciones en vivo también usan por defecto texto simplificado para el operador en operación normal.
+El detalle técnico de notificaciones sigue disponible a través de la misma ruta de profundización.
 
-## Operator Dashboard
+## Panel del Operador
 
-Read-only dashboard cards now available from Telegram and local control:
+Tarjetas de panel de solo lectura disponibles desde Telegram y el control local:
 
 - `Cuenta`
-  - broker balance
-  - broker equity
-  - broker free margin
-  - optional strategy capital
-  - current mode
-  - active symbols
-  - open positions count
-  - trading enabled today
-  - whether new entries are allowed now
-  - whether close-only is active now
-  - monitoring-only state
-  - operational blocker
-  - contextual blocker
+  - saldo del broker
+  - patrimonio del broker
+  - margen libre del broker
+  - capital de estrategia opcional
+  - modo actual
+  - símbolos activos
+  - recuento de posiciones abiertas
+  - trading habilitado hoy
+  - si se permiten nuevas entradas ahora
+  - si el close-only está activo ahora
+  - estado de solo monitoreo
+  - bloqueador operativo
+  - bloqueador contextual
 - `Rendimiento`
-  - trades closed today
-  - wins
-  - losses
-  - win rate
-  - realized PnL today
-  - floating PnL if available
-  - best trade today
-  - worst trade today
-  - last closed trade summary
+  - operaciones cerradas hoy
+  - victorias
+  - pérdidas
+  - tasa de victorias
+  - PnL realizado hoy
+  - PnL flotante si está disponible
+  - mejor operación hoy
+  - peor operación hoy
+  - resumen de última operación cerrada
 - `Riesgo hoy`
-  - daily target in USD
-  - daily loss limit in USD
-  - realized PnL today
-  - daily stop policy enabled
-  - daily stop state
-  - daily stop triggered
-  - target reached
-  - loss limit reached
-  - remaining distance to target
-  - remaining distance to loss limit
-  - whether new entries are allowed now
-  - whether close-only is active now
+  - objetivo diario en USD
+  - límite de pérdida diaria en USD
+  - PnL realizado hoy
+  - política de stop diario habilitada
+  - estado del stop diario
+  - stop diario activado
+  - objetivo alcanzado
+  - límite de pérdida alcanzado
+  - distancia restante al objetivo
+  - distancia restante al límite de pérdida
+  - si se permiten nuevas entradas ahora
+  - si el close-only está activo ahora
 - `Activos`
-  - allowed symbols today
-  - currently monitored symbol(s)
-  - current chart symbol and timeframe
-  - open-position symbols
-  - current symbol eligibility
+  - símbolos permitidos hoy
+  - símbolo(s) actualmente monitoreados
+  - símbolo y marco temporal del gráfico actual
+  - símbolos con posiciones abiertas
+  - elegibilidad del símbolo actual
 - `Ultimas operaciones`
-  - latest five closed trades where available
-  - timestamp
-  - symbol
-  - side
-  - entry and exit when available
+  - últimas cinco operaciones cerradas donde estén disponibles
+  - marca de tiempo
+  - símbolo
+  - dirección
+  - entrada y salida cuando estén disponibles
   - PnL
-  - close reason
-  - execution mode
-- `Codex status` and `Tokens Codex`
-  - auth status
-  - auth mode
-  - limit status
-  - last error
-  - model if known
-  - token budget as `EXACT`, `ESTIMATED`, or `UNKNOWN`
-  - last auth or limit transition
-  - launcher names and absolute Windows paths
+  - razón de cierre
+  - modo de ejecución
+- `Codex status` y `Tokens Codex`
+  - estado de autenticación
+  - modo de autenticación
+  - estado de límite
+  - último error
+  - modelo si se conoce
+  - presupuesto de tokens como `EXACT`, `ESTIMATED` o `UNKNOWN`
+  - última transición de autenticación o límite
+  - nombres de lanzadores y rutas absolutas de Windows
 
-If Codex token budget is not exposed by the installed `codex login status` output, the bot shows `UNKNOWN` explicitly instead of inventing a number.
+Si el presupuesto de tokens de Codex no está expuesto por la salida instalada de `codex login status`, el bot muestra `UNKNOWN` explícitamente en lugar de inventar un número.
 
-## Notification governor
+## Gobernador de Notificaciones
 
-Runtime Telegram output is now governed centrally so the bot behaves like an operator console, not a per-bar log stream.
+La salida de Telegram en runtime está ahora gobernada de forma centralizada para que el bot se comporte como una consola del operador, no como un flujo de registro por barra.
 
-Default mode: `NORMAL`
+Modo predeterminado: `NORMAL`
 
-Modes:
+Modos:
 
-- `QUIET`: only critical runtime changes plus trade open/close
-- `NORMAL`: startup once, critical failover changes, trade open/close, blocker changes, periodic digest
-- `VERBOSE`: same bounded path with fewer suppressions, still subject to dedupe and message caps
+- `QUIET`: solo cambios críticos de runtime más apertura/cierre de operaciones
+- `NORMAL`: arranque una vez, cambios críticos de failover, apertura/cierre de operaciones, cambios de bloqueadores, digest periódico
+- `VERBOSE`: la misma ruta acotada con menos supresiones, todavía sujeta a deduplicación y límites de mensajes
 
-The governor dedupes by operational fingerprint and only sends again when:
+El gobernador deduplica por huella operativa y solo envía de nuevo cuando:
 
-- the effective blocker changes
-- severity changes
-- failover mode changes
-- the configured cooldown expires
+- el bloqueador efectivo cambia
+- la severidad cambia
+- el modo de failover cambia
+- el cooldown configurado expira
 
-Cooldown classes are configured in `config/base.yaml`:
+Las clases de cooldown se configuran en `config/base.yaml`:
 
 - `failover`
 - `blocked_trade`
@@ -471,126 +471,126 @@ Cooldown classes are configured in `config/base.yaml`:
 - `panel_refresh`
 - `reconciliation`
 
-Additional protections:
+Protecciones adicionales:
 
-- a single shared runtime publisher lease, so only one coordinator/runtime can notify Telegram at a time by default
-- `NORMAL` mode only emits periodic summaries from `live`; `demo` and `paper` summaries stay suppressed unless `VERBOSE` is enabled
-- per-chat hourly message cap
-- suppressed-event counters
-- digest summaries instead of repeated identical alerts
-- local analysis agents are coordinator-only for Telegram output
-- the main keyboard is restored without extra panel reposts during normal command handling
+- una única concesión de publicador de runtime compartida, para que solo un coordinador/runtime pueda notificar a Telegram a la vez por defecto
+- el modo `NORMAL` solo emite resúmenes periódicos desde `live`; los resúmenes de `demo` y `paper` permanecen suprimidos a menos que `VERBOSE` esté habilitado
+- límite de mensajes por hora por chat
+- contadores de eventos suprimidos
+- resúmenes digest en lugar de alertas idénticas repetidas
+- los agentes de análisis locales son solo del coordinador para la salida de Telegram
+- el teclado principal se restaura sin reposts adicionales del panel durante el manejo normal de comandos
 
-Runtime governor state is written to:
+El estado del gobernador en runtime se escribe en:
 
 - `logs/telegram_notification_state.json`
 
-Shared runtime publisher lease is written to:
+La concesión del publicador de runtime compartido se escribe en:
 
 - `data/telegram_notification_publisher.json`
 
-## Launch
+## Lanzamiento
 
 Windows:
 
 ```powershell
-cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
+cd C:\Users\<tu-usuario>\bugbounty\xm-mt5-trading-platform
 powershell -ExecutionPolicy Bypass -File .\scripts\run_telegram_control_bot.ps1
 ```
 
-Python directly:
+Python directamente:
 
 ```powershell
-cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
+cd C:\Users\<tu-usuario>\bugbounty\xm-mt5-trading-platform
 .\.venv\Scripts\python.exe .\scripts\run_telegram_control_bot.py --mode live
 ```
 
-Force a one-time main-menu restore to the configured operator chat:
+Forzar una restauración del menú principal al chat del operador configurado:
 
 ```powershell
-cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
+cd C:\Users\<tu-usuario>\bugbounty\xm-mt5-trading-platform
 powershell -ExecutionPolicy Bypass -File .\scripts\run_telegram_control_bot.ps1 -Mode live -ForceMainMenu
 ```
 
-## Recommended operator flow
+## Flujo Recomendado del Operador
 
-1. Open Telegram and press `/start`.
-2. Use the bot in a private chat. Reply keyboards are intended for private chats, not channels.
-3. If the keyboard is hidden, use `/menu`, `/help`, or `Menu principal`.
-4. If the runtime is not responding, run `powershell -ExecutionPolicy Bypass -File .\scripts\run_telegram_control_bot.ps1 -Mode live -ForceMainMenu` locally to push a fresh persistent keyboard to the configured operator chat.
-5. Use `Estado` first. It already summarizes failover, blockers, Codex state, analysis chain, and daily controls.
-6. Use `Cuenta`, `Rendimiento`, `Riesgo hoy`, `Activos`, and `Ultimas operaciones` for the operator dashboard cards.
-7. Use `PnL hoy`, `Meta actual`, `Loss actual`, and `Stop diario` to confirm the trading-day stop thresholds before supervised trading.
-8. Use `Symbols hoy` to confirm which configured symbols are eligible today.
-9. Use `Modo actual` to verify which runtime mode is selected before starting the bot.
-10. Use `Modo PAPER` or `Modo DEMO` to change the selected runtime mode, then confirm.
-11. Use `REAL` to inspect the current lock state. Use `/set-mode-real` only after a local/manual unlock is present.
-12. Use `Codex status`, `Tokens Codex`, and `Codex ayuda` to diagnose bounded Codex availability and recovery.
-13. Use `Set meta USD`, `Set loss USD`, or `Set symbols` for bounded operator changes, then confirm the follow-up prompt.
-14. If you change your mind while an input prompt is active, press any menu button, `Back`, or `Menu principal`; the menu action wins over the pending input.
-15. Use `Iniciar bot` only after the MT5 bridge is active and the EA is emitting state.
-16. Use `Pausar` or `Detener` instead of editing flags manually.
-17. Use the extra slash commands only when you need deeper inspection beyond the main menu.
+1. Abre Telegram y presiona `/start`.
+2. Usa el bot en un chat privado. Los teclados de respuesta están destinados a chats privados, no a canales.
+3. Si el teclado está oculto, usa `/menu`, `/help` o `Menu principal`.
+4. Si el runtime no responde, ejecuta `powershell -ExecutionPolicy Bypass -File .\scripts\run_telegram_control_bot.ps1 -Mode live -ForceMainMenu` localmente para enviar un teclado persistente fresco al chat del operador configurado.
+5. Usa `Estado` primero. Ya resume failover, bloqueadores, estado de Codex, cadena de análisis y controles diarios.
+6. Usa `Cuenta`, `Rendimiento`, `Riesgo hoy`, `Activos` y `Ultimas operaciones` para las tarjetas del panel del operador.
+7. Usa `PnL hoy`, `Meta actual`, `Loss actual` y `Stop diario` para confirmar los umbrales de stop del día de trading antes del trading supervisado.
+8. Usa `Symbols hoy` para confirmar qué símbolos configurados son elegibles hoy.
+9. Usa `Modo actual` para verificar qué modo de runtime está seleccionado antes de iniciar el bot.
+10. Usa `Modo PAPER` o `Modo DEMO` para cambiar el modo de runtime seleccionado, luego confirma.
+11. Usa `REAL` para inspeccionar el estado de bloqueo actual. Usa `/set-mode-real` solo después de que esté presente un desbloqueo local/manual.
+12. Usa `Codex status`, `Tokens Codex` y `Codex ayuda` para diagnosticar la disponibilidad acotada de Codex y la recuperación.
+13. Usa `Set meta USD`, `Set loss USD` o `Set symbols` para cambios acotados del operador, luego confirma el prompt de seguimiento.
+14. Si cambias de opinión mientras un prompt de entrada está activo, presiona cualquier botón del menú, `Back` o `Menu principal`; la acción del menú tiene precedencia sobre la entrada pendiente.
+15. Usa `Iniciar bot` solo después de que el puente MT5 esté activo y el EA esté emitiendo estado.
+16. Usa `Pausar` o `Detener` en lugar de editar indicadores manualmente.
+17. Usa los comandos slash adicionales solo cuando necesites una inspección más profunda más allá del menú principal.
 
-## Daily PnL Controls
+## Controles Diarios de PnL
 
-Telegram exposes these operator-facing daily trading controls:
+Telegram expone estos controles de trading diario orientados al operador:
 
-- `PnL hoy`: show realized PnL for the current trading day in USD
-- `Meta actual`: show the active daily profit target in USD
-- `Loss actual`: show the active daily loss limit in USD
-- `Stop diario`: show whether new entries are stopped for the current trading day
-- `Stop diario` also shows:
-  - whether the stop policy is enabled
-  - whether the stop is already triggered
-  - whether close-only is configured after stop
-  - whether close-only is active now
-  - whether the runtime is in monitoring-only mode
-- `Symbols hoy`: show which configured symbols remain eligible for the current trading day
+- `PnL hoy`: muestra el PnL realizado para el día de trading actual en USD
+- `Meta actual`: muestra el objetivo de beneficio diario activo en USD
+- `Loss actual`: muestra el límite de pérdida diaria activo en USD
+- `Stop diario`: muestra si las nuevas entradas están detenidas para el día de trading actual
+- `Stop diario` también muestra:
+  - si la política de stop está habilitada
+  - si el stop ya se activó
+  - si el close-only está configurado después del stop
+  - si el close-only está activo ahora
+  - si el runtime está en modo de solo monitoreo
+- `Symbols hoy`: muestra qué símbolos configurados siguen siendo elegibles para el día de trading actual
 
-Limit changes:
+Cambios de límites:
 
-- `Set meta USD`: prompt for today's daily profit target in USD, then require explicit confirmation
-- `Set loss USD`: prompt for today's daily loss limit in USD, then require explicit confirmation
-- `Set symbols`: prompt for today's allowed symbols, then require explicit confirmation
-- `Modo actual`: show `current_mode`, `requested_mode`, and whether `REAL` is locked
-- `REAL`: show whether `REAL` is `REAL_LOCKED` or available for supervised activation
-- `Modo PAPER`: select `PAPER` for the next supervised start, then require explicit confirmation
-- `Modo DEMO`: select `DEMO` for the next supervised start, then require explicit confirmation
-- `/set-mode-real`: request `REAL`, then require explicit confirmation and a local unlock gate
+- `Set meta USD`: solicita el objetivo de beneficio diario de hoy en USD, luego requiere confirmación explícita
+- `Set loss USD`: solicita el límite de pérdida diaria de hoy en USD, luego requiere confirmación explícita
+- `Set symbols`: solicita los símbolos permitidos de hoy, luego requiere confirmación explícita
+- `Modo actual`: muestra `current_mode`, `requested_mode` y si `REAL` está bloqueado
+- `REAL`: muestra si `REAL` está `REAL_LOCKED` o disponible para activación supervisada
+- `Modo PAPER`: selecciona `PAPER` para el próximo inicio supervisado, luego requiere confirmación explícita
+- `Modo DEMO`: selecciona `DEMO` para el próximo inicio supervisado, luego requiere confirmación explícita
+- `/set-mode-real`: solicita `REAL`, luego requiere confirmación explícita y una puerta de desbloqueo local
 
-## State wording
+## Vocabulario de Estado
 
-The Telegram cards now use the same state vocabulary everywhere:
+Las tarjetas de Telegram usan ahora el mismo vocabulario de estado en todas partes:
 
-- `Politica stop diaria`: whether the daily stop rules are armed for the day
-- `Estado stop diario`: `DISABLED`, `ARMED`, or `TRIGGERED`
-- `Stop diario disparado`: whether a target or loss stop already fired today
-- `Trading habilitado hoy`: operator policy toggle for the day
-- `Nuevas entradas`: whether the runtime may open new positions right now
-- `Close-only tras stop`: whether the runtime is configured to manage open positions after a daily stop
-- `Close-only activo`: whether the runtime is currently restricted to bounded open-position management
-- `Monitoreo seguro`: whether the runtime is observation-only because active blockers still prevent new entries
+- `Politica stop diaria`: si las reglas de stop diario están armadas para el día
+- `Estado stop diario`: `DISABLED`, `ARMED` o `TRIGGERED`
+- `Stop diario disparado`: si un stop de objetivo o pérdida ya se activó hoy
+- `Trading habilitado hoy`: palanca de política del operador para el día
+- `Nuevas entradas`: si el runtime puede abrir nuevas posiciones ahora mismo
+- `Close-only tras stop`: si el runtime está configurado para gestionar posiciones abiertas después de un stop diario
+- `Close-only activo`: si el runtime está actualmente restringido a la gestión acotada de posiciones abiertas
+- `Monitoreo seguro`: si el runtime es solo de observación porque los bloqueadores activos todavía impiden nuevas entradas
 
-Rules:
+Reglas:
 
-- only positive USD amounts are accepted
-- only configured symbols are accepted in `Set symbols`
-- values persist across runtime restart in the local daily PnL state file
-- target/loss changes are auditable local-control actions
-- day-level trading enable/disable and symbol-list changes are auditable local-control actions
-- the stop state resets automatically on the next trading day
-- the next trading day also restores `daily_trading_enabled=true` and today's symbols back to the configured default list
-- the daily profit target is a stop condition, not a return objective
-- only one runtime mode is active at a time
-- a running mode must be stopped before switching to a different mode
-- if `REAL` is locked, Telegram shows:
+- solo se aceptan cantidades positivas en USD
+- solo se aceptan símbolos configurados en `Set symbols`
+- los valores persisten entre reinicios del runtime en el archivo de estado de PnL diario local
+- los cambios de objetivo/pérdida son acciones auditables del control local
+- los cambios de habilitación/deshabilitación del trading diario y de la lista de símbolos son acciones auditables del control local
+- el estado del stop se restablece automáticamente el siguiente día de trading
+- el siguiente día de trading también restaura `daily_trading_enabled=true` y los símbolos de hoy de vuelta a la lista predeterminada configurada
+- el objetivo de beneficio diario es una condición de stop, no un objetivo de rentabilidad
+- solo un modo de runtime está activo a la vez
+- un modo en ejecución debe detenerse antes de cambiar a un modo diferente
+- si `REAL` está bloqueado, Telegram muestra:
   - `REAL_LOCKED`
-  - the unlock reason
-  - the current active mode
-- the selected mode persists across runtime restart in the control-center state directory
+  - la razón del desbloqueo
+  - el modo activo actual
+- el modo seleccionado persiste entre reinicios del runtime en el directorio de estado del centro de control
 
-## Audit outputs
+## Salidas de Auditoría
 
 - `logs/control_center/command_center_audit.jsonl`
 - `logs/<mode>/audit_events.jsonl`
@@ -598,8 +598,8 @@ Rules:
 - `logs/telegram_notification_state.json`
 - `data/telegram_notification_publisher.json`
 
-## Important limitation
+## Limitación Importante
 
-The Telegram panel does not include a direct `close all positions` button.
+El panel de Telegram no incluye un botón directo de `cerrar todas las posiciones`.
 
-That omission is intentional. Direct broker mutation outside the bounded execution path is not exposed through Telegram.
+Esta omisión es intencional. La mutación directa del broker fuera de la ruta de ejecución acotada no está expuesta a través de Telegram.

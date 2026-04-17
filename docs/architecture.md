@@ -1,18 +1,18 @@
-# MT5/XM Trading Bot Architecture
+# Arquitectura del Bot de Trading MT5/XM
 
-## Scope
+## Alcance
 
-This repository implements a Windows-first trading system for XM through MetaTrader 5. The design is intentionally conservative:
+Este repositorio implementa un sistema de trading con Windows como plataforma principal para XM a través de MetaTrader 5. El diseño es intencionalmente conservador:
 
-- deterministic signal generation
-- bounded pre-trade context review
-- hard risk controls
-- MT5 and MQL5 as the execution authority
-- append-only audit records for all material decisions
+- generación de señales determinista
+- revisión de contexto pre-trade acotada
+- controles de riesgo rígidos
+- MT5 y MQL5 como autoridad de ejecución
+- registros de auditoría de solo adición para todas las decisiones importantes
 
-This project is for engineering and validation purposes. It is not financial advice.
+Este proyecto es para fines de ingeniería y validación. No es asesoramiento financiero.
 
-## System Overview
+## Resumen del Sistema
 
 ```mermaid
 flowchart LR
@@ -42,86 +42,86 @@ flowchart LR
     P -. "No risk bypass" .-> J
 ```
 
-## Primary Runtime Flow
+## Flujo de Runtime Principal
 
-1. Load `config/base.yaml`, then apply the mode override file such as `config/live.yaml` or `config/paper.yaml`.
-2. Load `.env` values and validate linked policy files such as `config/news.yaml` and `config/failover.yaml`.
-3. Run startup self-checks before the main loop begins.
-4. In live mode, the MQL5 EA publishes market, account, and terminal state to the bridge output directory.
-5. The Python coordinator runs as a persistent polling service, consumes only fresh bridge state messages, and advances a persisted per-symbol and per-timeframe bar watermark so repeated snapshots do not re-trigger the same bar after restart.
-6. The Python engine normalizes state, computes features, evaluates strategy signals, and applies session, news, and bounded live-context gates.
-7. The risk engine decides `ALLOW`, `BLOCK`, or `REDUCE_RISK` and calculates size plus protective levels.
-8. The execution router validates the approved decision, checks state freshness and terminal health, and sends a bounded order intent to the bridge while preserving the same `decision_id` end to end.
-9. The EA validates the decision again against terminal and contract rules, submits the order if allowed, and writes an execution result.
-10. Reconciliation, monitoring, and audit modules record the full path for later review.
+1. Carga `config/base.yaml`, luego aplica el archivo de anulación de modo como `config/live.yaml` o `config/paper.yaml`.
+2. Carga los valores de `.env` y valida los archivos de política vinculados como `config/news.yaml` y `config/failover.yaml`.
+3. Ejecuta autoverificaciones de arranque antes de que comience el bucle principal.
+4. En modo live, el EA de MQL5 publica el estado del mercado, cuenta y terminal al directorio de salida del puente.
+5. El coordinador de Python se ejecuta como un servicio de sondeo persistente, consume solo mensajes de estado del puente frescos y avanza una marca de agua de barra por símbolo y marco temporal persistida para que las instantáneas repetidas no vuelvan a activar la misma barra después del reinicio.
+6. El motor de Python normaliza el estado, calcula características, evalúa señales de estrategia y aplica puertas de sesión, noticias y contexto live acotado.
+7. El motor de riesgo decide `ALLOW`, `BLOCK` o `REDUCE_RISK` y calcula el tamaño más los niveles protectores.
+8. El enrutador de ejecución valida la decisión aprobada, comprueba la frescura del estado y la salud del terminal, y envía una intención de orden acotada al puente mientras preserva el mismo `decision_id` de extremo a extremo.
+9. El EA valida la decisión nuevamente contra las reglas del terminal y del contrato, envía la orden si está permitido y escribe un resultado de ejecución.
+10. Los módulos de reconciliación, monitoreo y auditoría registran la ruta completa para revisión posterior.
 
-## Module Responsibilities
+## Responsabilidades de los Módulos
 
-| Module | Responsibility | Notes |
+| Módulo | Responsabilidad | Notas |
 | --- | --- | --- |
-| `src/common` | Shared enums, IDs, models, timeframes, and clocks | Common contracts used across live, paper, and backtest |
-| `src/settings` | YAML and environment loading, validation, startup self-checks | Blocks unsafe startup early |
-| `src/logger` | Application log configuration | Human-readable operator logs |
-| `src/brokers` | Broker adapters and MT5 bridge connector | Live path is bridge-based, contract-size aware, and conservative |
-| `src/market_data` | Bar and tick retrieval, quality checks, caching | Pure infrastructure layer |
-| `src/features` | Deterministic indicators and feature assembly | No look-ahead by design |
-| `src/strategies` | Signal generation only | No risk sizing or execution authority |
-| `src/filters` | Session and spread gating inputs | First-layer trade hygiene |
-| `src/news` | Headline collection, event windows, relevance ranking, bounded gate decision | Pre-trade filter only |
-| `src/decision` | Coordinator, contracts, pre-trade orchestration | Wires the system together |
-| `src/risk` | Hard risk rules, sizing, stops, drawdown and kill-switch enforcement | Final approval before execution |
-| `src/execution` | Contract validation, order routing, SL/TP validation, trailing logic, reconciliation | No execution without approved risk decision |
-| `src/paper` | Paper-trading simulator and broker-compatible interface | Mirrors live decision flow |
-| `src/backtest` | Historical replay, slippage, metrics, reports, walk-forward evaluation | Reuses live strategy and risk logic where possible |
-| `src/monitoring` | Health checks, alerts, dashboards, audit logging, news audit summaries | Read-only operational visibility |
-| `src/integrations` | Bounded Codex and failover adapters | Outside execution authority; live context degradation is enforced through policy-backed failover |
-| `src/control` | Local command-center models, policy, routing, and control-plane probing | Local operator interface only; no trade-placement authority |
-| `src/persistence` | SQLite persistence helpers | Primary local store for audit and reconciliation |
-| `mql5/Experts` | MT5 EA source | Collects state and executes bounded decisions |
-| `mql5/Include` | Shared MQL5 bridge types and helpers | Contract support code |
-| `mql5/Files` | Local bridge directories | File-based IPC between MT5 and Python |
+| `src/common` | Enums compartidos, IDs, modelos, marcos temporales y relojes | Contratos comunes usados en live, paper y backtest |
+| `src/settings` | Carga y validación YAML y de entorno, autoverificaciones de arranque | Bloquea arranques inseguros de forma temprana |
+| `src/logger` | Configuración del registro de aplicación | Registros de operador legibles por humanos |
+| `src/brokers` | Adaptadores del broker y conector del puente MT5 | La ruta live está basada en puente, consciente del tamaño del contrato y conservadora |
+| `src/market_data` | Recuperación de barras y ticks, comprobaciones de calidad, caché | Capa de infraestructura pura |
+| `src/features` | Indicadores deterministas y ensamblaje de características | Sin anticipación por diseño |
+| `src/strategies` | Solo generación de señales | Sin dimensionamiento de riesgo ni autoridad de ejecución |
+| `src/filters` | Entradas de bloqueo de sesión y spread | Primera capa de higiene del trade |
+| `src/news` | Recopilación de titulares, ventanas de eventos, clasificación de relevancia, decisión de puerta acotada | Solo filtro pre-trade |
+| `src/decision` | Coordinador, contratos, orquestación pre-trade | Conecta el sistema |
+| `src/risk` | Reglas de riesgo rígidas, dimensionamiento, paradas, aplicación de drawdown y kill-switch | Aprobación final antes de la ejecución |
+| `src/execution` | Validación de contrato, enrutamiento de órdenes, validación SL/TP, lógica de seguimiento, reconciliación | Sin ejecución sin decisión de riesgo aprobada |
+| `src/paper` | Simulador de paper-trading e interfaz compatible con broker | Refleja el flujo de decisiones live |
+| `src/backtest` | Reproducción histórica, slippage, métricas, informes, evaluación walk-forward | Reutiliza la lógica de estrategia y riesgo live donde sea posible |
+| `src/monitoring` | Comprobaciones de salud, alertas, dashboards, registro de auditoría, resúmenes de auditoría de noticias | Visibilidad operativa de solo lectura |
+| `src/integrations` | Adaptadores acotados de Codex y failover | Fuera de la autoridad de ejecución; la degradación del contexto live se aplica a través de la política de failover respaldada |
+| `src/control` | Modelos del centro de comandos local, política, enrutamiento y sondeo del plano de control | Solo interfaz del operador local; sin autoridad de colocación de operaciones |
+| `src/persistence` | Ayudantes de persistencia SQLite | Almacén local principal para auditoría y reconciliación |
+| `mql5/Experts` | Fuente del EA de MT5 | Recopila estado y ejecuta decisiones acotadas |
+| `mql5/Include` | Tipos de puente MQL5 compartidos y ayudantes | Código de soporte del contrato |
+| `mql5/Files` | Directorios del puente local | IPC basado en archivos entre MT5 y Python |
 
-## Decision Hierarchy
+## Jerarquía de Decisiones
 
-The system resolves trade intent in this order:
+El sistema resuelve la intención de trade en este orden:
 
-1. Startup validation and self-checks must pass.
-2. Runtime health must be acceptable: directories, persistence, failover policy, and in live mode terminal availability.
-3. Market data must be fresh enough to build a valid feature snapshot.
-4. Strategy logic produces a deterministic directional signal or a flat state.
-5. Session filters and the news/context gate constrain when new entries are allowed.
-6. The risk engine enforces kill switch, exposure, drawdown, cooldown, spread, stop, and sizing rules.
-7. The execution router validates timestamp, duplicate protection, quote freshness, terminal health, and SL/TP geometry.
-8. The EA performs a final MT5-side validation before broker submission.
-9. Reconciliation confirms or flags drift between internal expectations and broker-visible state.
+1. La validación de arranque y las autoverificaciones deben pasar.
+2. La salud del runtime debe ser aceptable: directorios, persistencia, política de failover y en modo live la disponibilidad del terminal.
+3. Los datos de mercado deben ser lo suficientemente frescos para construir una instantánea de características válida.
+4. La lógica de estrategia produce una señal direccional determinista o un estado plano.
+5. Los filtros de sesión y la puerta de noticias/contexto restringen cuándo se permiten nuevas entradas.
+6. El motor de riesgo aplica las reglas de kill switch, exposición, drawdown, enfriamiento, spread, parada y dimensionamiento.
+7. El enrutador de ejecución valida la marca de tiempo, protección de duplicados, frescura de cotizaciones, salud del terminal y geometría SL/TP.
+8. El EA realiza una validación final del lado MT5 antes de la presentación al broker.
+9. La reconciliación confirma o señala la deriva entre las expectativas internas y el estado visible del broker.
 
-Any failed step defaults to a safer state. The system blocks or reduces new entries rather than inferring intent.
+Cualquier paso fallido vuelve a un estado más seguro. El sistema bloquea o reduce nuevas entradas en lugar de inferir la intención.
 
-## Operational Modes
+## Modos Operativos
 
-| Mode | Market Data Source | Execution Path | Typical Use |
+| Modo | Fuente de Datos de Mercado | Ruta de Ejecución | Uso Típico |
 | --- | --- | --- | --- |
-| `demo` | Synthetic deterministic feed | Paper-style simulation | Safe bootstrap and CI smoke runs |
-| `paper` | Live or replayed data | Paper simulator only | Validate operational behavior without broker orders |
-| `backtest` | Historical replay | Backtest engine only | Strategy and risk evaluation over prior data |
-| `live` | MT5 EA state snapshots in a persistent service loop | MT5 EA executes bounded decisions | Controlled live operation with state-message dedupe and persisted bar watermarks |
+| `demo` | Feed sintético determinista | Simulación estilo paper | Arranque seguro y ejecuciones de humo de CI |
+| `paper` | Datos en vivo o reproducidos | Solo simulador de paper | Validar el comportamiento operativo sin órdenes del broker |
+| `backtest` | Reproducción histórica | Solo motor de backtest | Evaluación de estrategia y riesgo sobre datos anteriores |
+| `live` | Instantáneas de estado del EA de MT5 en un bucle de servicio persistente | El EA de MT5 ejecuta decisiones acotadas | Operación live controlada con deduplicación de mensajes de estado y marcas de agua de barra persistidas |
 
-## Audit Trail
+## Rastro de Auditoría
 
-The audit design is layered:
+El diseño de auditoría está en capas:
 
-- SQLite stores durable reconciliation and decision-flow records.
-- JSONL logs provide append-only operational traces for signals, risk decisions, execution attempts, outcomes, failover events, and configuration loads.
-- File bridge messages are immutable artifacts and are not edited in place.
+- SQLite almacena registros durables de reconciliación y flujo de decisiones.
+- Los registros JSONL proporcionan trazas operativas de solo adición para señales, decisiones de riesgo, intentos de ejecución, resultados, eventos de failover y cargas de configuración.
+- Los mensajes del puente de archivos son artefactos inmutables y no se editan en su lugar.
 
-Key identifiers:
+Identificadores clave:
 
-- `trace_id`: one decision-flow correlation ID through strategy, risk, and execution
-- `decision_id`: approved execution decision identity
-- `message_id`: bridge message identity for state, decision, and execution payloads
-- `correlation_id`: integration and incident tracking across systems
+- `trace_id`: un ID de correlación de flujo de decisiones a través de estrategia, riesgo y ejecución
+- `decision_id`: identidad de decisión de ejecución aprobada
+- `message_id`: identidad de mensaje del puente para payloads de estado, decisión y ejecución
+- `correlation_id`: seguimiento de integración e incidentes entre sistemas
 
-Primary artifacts:
+Artefactos principales:
 
 - `data/xm_bot.sqlite3`
 - `logs/<mode>/audit_events.jsonl`
@@ -129,17 +129,17 @@ Primary artifacts:
 - `logs/<mode>/alerts.jsonl`
 - `logs/<mode>/daily_summaries/`
 
-## Configuration Overview
+## Resumen de Configuración
 
-Configuration is split by responsibility:
+La configuración está dividida por responsabilidad:
 
-- `config/base.yaml`: shared defaults
-- `config/demo.yaml`, `config/paper.yaml`, `config/backtest.yaml`, `config/live.yaml`: mode-specific overrides
-- `config/news.yaml`: news collection, relevance, staleness, and event windows
-- `config/failover.yaml`: Codex failover and backoff policy
-- `.env`: local secrets and environment-specific values
+- `config/base.yaml`: valores predeterminados compartidos
+- `config/demo.yaml`, `config/paper.yaml`, `config/backtest.yaml`, `config/live.yaml`: anulaciones específicas del modo
+- `config/news.yaml`: recopilación de noticias, relevancia, obsolescencia y ventanas de eventos
+- `config/failover.yaml`: política de failover de Codex y política de retroceso
+- `.env`: secretos locales y valores específicos del entorno
 
-Main configuration sections:
+Secciones de configuración principales:
 
 - `app`
 - `broker`
@@ -151,28 +151,28 @@ Main configuration sections:
 - `monitoring`
 - `integrations`
 
-## Failure Handling Summary
+## Resumen de Manejo de Fallos
 
-| Condition | Expected Behavior |
+| Condición | Comportamiento Esperado |
 | --- | --- |
-| Missing or invalid config | Startup fails before loop entry |
-| Stale market state | No new execution |
-| Invalid feature snapshot | Strategy returns flat or risk blocks |
-| News conflict or event window | Gate returns `REVIEW`, `REDUCE_RISK`, or `BLOCK` |
-| Daily loss or drawdown breach | Risk engine blocks |
-| Duplicate `decision_id` | Execution router rejects |
-| MT5 terminal disconnected | Live execution rejects and alerts |
-| LLM unavailable or rate-limited | Configured failover mode applies |
-| Reconciliation drift | Alert, audit, and operator review required |
+| Configuración faltante o inválida | El arranque falla antes de entrar al bucle |
+| Estado de mercado obsoleto | Sin nueva ejecución |
+| Instantánea de características inválida | La estrategia devuelve plano o el riesgo bloquea |
+| Conflicto de noticias o ventana de evento | La puerta devuelve `REVIEW`, `REDUCE_RISK` o `BLOCK` |
+| Brecha de pérdida diaria o drawdown | El motor de riesgo bloquea |
+| `decision_id` duplicado | El enrutador de ejecución rechaza |
+| Terminal MT5 desconectado | La ejecución live rechaza y alerta |
+| LLM no disponible o con límite de tasa | Se aplica el modo de failover configurado |
+| Deriva de reconciliación | Alerta, auditoría y revisión del operador requerida |
 
-## Related Documents
+## Documentos Relacionados
 
-- [Strategy Specification](strategy-spec.md)
-- [Risk Policy](risk-policy.md)
-- [Execution Rules](execution-rules.md)
-- [News Gate](news-gate.md)
-- [Codex Integration](codex-integration.md)
-- [Local Command Center](local-command-center.md)
-- [Failover Policy](failover-policy.md)
-- [Deployment](deployment.md)
+- [Especificación de Estrategia](strategy-spec.md)
+- [Política de Riesgo](risk-policy.md)
+- [Reglas de Ejecución](execution-rules.md)
+- [Puerta de Noticias](news-gate.md)
+- [Integración de Codex](codex-integration.md)
+- [Centro de Comandos Local](local-command-center.md)
+- [Política de Failover](failover-policy.md)
+- [Despliegue](deployment.md)
 - [Runbook](runbook.md)

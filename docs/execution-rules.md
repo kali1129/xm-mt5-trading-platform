@@ -1,19 +1,19 @@
-# Execution Rules
+# Reglas de Ejecución
 
-## Purpose
+## Propósito
 
-The execution layer accepts approved risk decisions only. It validates the execution contract, verifies live state freshness, maps intent to broker-compatible requests, and records every attempt.
+La capa de ejecución acepta solo decisiones de riesgo aprobadas. Valida el contrato de ejecución, verifica la frescura del estado en vivo, mapea la intención a solicitudes compatibles con el broker y registra cada intento.
 
-## Boundaries
+## Límites
 
-- no execution without a valid approved risk decision
-- no execution without timestamps
-- no execution on stale quotes or stale state
-- no execution when terminal or account health is bad
-- no execution when a duplicate `decision_id` is detected
-- no bypass of the MT5 EA in the preferred live bridge flow
+- sin ejecución sin una decisión de riesgo aprobada válida
+- sin ejecución sin marcas de tiempo
+- sin ejecución con cotizaciones o estado obsoletos
+- sin ejecución cuando el terminal o la salud de la cuenta es mala
+- sin ejecución cuando se detecta un `decision_id` duplicado
+- sin elusión del EA de MT5 en el flujo de puente live preferido
 
-## Execution Flow
+## Flujo de Ejecución
 
 ```mermaid
 flowchart LR
@@ -29,116 +29,116 @@ flowchart LR
     J --> K["Audit + Alerts"]
 ```
 
-## Accepted Inputs
+## Entradas Aceptadas
 
-The execution router requires:
+El enrutador de ejecución requiere:
 
 - `approved=True`
 - `decision_id`
 - `trace_id`
 - `symbol`
 - `timeframe`
-- action of `BUY` or `SELL`
-- entry price
+- acción de `BUY` o `SELL`
+- precio de entrada
 - stop loss
 - take profit
-- positive size or lot value
-- creation timestamp
+- valor de tamaño o lote positivo
+- marca de tiempo de creación
 
-Invalid decisions are rejected before any broker call.
+Las decisiones inválidas son rechazadas antes de cualquier llamada al broker.
 
-The same `decision_id` is expected to remain intact across the approved risk decision, execution intent, bridge decision file, EA-side processing, and execution result logging.
+Se espera que el mismo `decision_id` permanezca intacto a través de la decisión de riesgo aprobada, la intención de ejecución, el archivo de decisión del puente, el procesamiento del lado del EA y el registro del resultado de ejecución.
 
-## Preflight Checks
+## Comprobaciones Previas al Vuelo
 
-The execution layer performs these checks before submission:
+La capa de ejecución realiza estas comprobaciones antes de la presentación:
 
-1. decision contract validation
-2. duplicate `decision_id` detection
-3. latest state retrieval
-4. symbol match between decision and state
-5. state staleness check
-6. quote age check
-7. terminal connectivity check
-8. trading enabled and expert enabled checks
-9. trade-context-busy check
-10. account health check
-11. SL/TP geometry validation using the latest quote
+1. validación del contrato de decisión
+2. detección de `decision_id` duplicado
+3. recuperación del estado más reciente
+4. verificación de coincidencia de símbolo entre decisión y estado
+5. comprobación de obsolescencia del estado
+6. comprobación de la edad de la cotización
+7. comprobación de conectividad del terminal
+8. comprobaciones de trading habilitado y experto habilitado
+9. comprobación de contexto de trade ocupado
+10. comprobación de salud de cuenta
+11. validación de geometría SL/TP usando la cotización más reciente
 
-## Action Mapping
+## Mapeo de Acciones
 
-Internal approved decisions are mapped conservatively:
+Las decisiones aprobadas internas se mapean de forma conservadora:
 
-- `BUY` -> market buy intent or `OPEN_LONG` bridge action
-- `SELL` -> market sell intent or `OPEN_SHORT` bridge action
-- `HOLD` or other non-entry states -> rejected before submission
+- `BUY` -> intención de compra de mercado o acción de puente `OPEN_LONG`
+- `SELL` -> intención de venta de mercado o acción de puente `OPEN_SHORT`
+- `HOLD` u otros estados sin entrada -> rechazados antes de la presentación
 
-In live bridge mode:
+En modo de puente live:
 
-- Python writes a bounded `DecisionMessage`
-- the EA performs final MT5-side validation
-- the EA writes an `ExecutionResultMessage`
+- Python escribe un `DecisionMessage` acotado
+- el EA realiza la validación final del lado MT5
+- el EA escribe un `ExecutionResultMessage`
 
-## SL/TP Rules
+## Reglas de SL/TP
 
-Before submission, the router checks:
+Antes de la presentación, el enrutador comprueba:
 
-- buy orders require `stop_loss < entry < take_profit`
-- sell orders require `take_profit < entry < stop_loss`
-- live quotes may adjust the routed entry reference
-- invalid protective levels cause rejection
+- las órdenes de compra requieren `stop_loss < entry < take_profit`
+- las órdenes de venta requieren `take_profit < entry < stop_loss`
+- las cotizaciones en vivo pueden ajustar la referencia de entrada enrutada
+- los niveles protectores inválidos causan rechazo
 
-## Retry Policy
+## Política de Reintentos
 
-Retries are allowed only where safe:
+Los reintentos solo están permitidos donde es seguro:
 
-- latest state reads may retry according to a bounded policy
-- broker order submission is not blindly retried
-- duplicate protection prevents accidental re-execution after partial failures
+- las lecturas de estado más reciente pueden reintentarse según una política acotada
+- la presentación de órdenes al broker no se reintenta ciegamente
+- la protección de duplicados evita la re-ejecución accidental después de fallos parciales
 
-## Partial Failure Handling
+## Manejo de Fallos Parciales
 
-| Failure Point | Behavior |
+| Punto de Fallo | Comportamiento |
 | --- | --- |
-| contract invalid | reject and audit |
-| duplicate decision | reject and audit |
-| no fresh state | return error outcome and alert |
-| stale quote | reject and audit |
-| terminal disconnected | reject and alert |
-| SL/TP invalid | reject and audit |
-| broker rejects order | record rejected outcome |
-| result missing after submission | timeout error and reconcile later |
-| reconciliation mismatch | record mismatch, alert, and require review |
+| contrato inválido | rechazar y auditar |
+| decisión duplicada | rechazar y auditar |
+| sin estado fresco | devolver resultado de error y alertar |
+| cotización obsoleta | rechazar y auditar |
+| terminal desconectado | rechazar y alertar |
+| SL/TP inválido | rechazar y auditar |
+| broker rechaza orden | registrar resultado rechazado |
+| resultado faltante después de presentación | error de tiempo de espera y reconciliar después |
+| discrepancia de reconciliación | registrar discrepancia, alertar y requerir revisión |
 
-## Reconciliation
+## Reconciliación
 
-The reconciliation store persists:
+El almacén de reconciliación persiste:
 
-- bridge state messages
-- published decisions
-- execution results
-- execution attempts
-- final execution outcomes
-- reconciliation status records
+- mensajes de estado del puente
+- decisiones publicadas
+- resultados de ejecución
+- intentos de ejecución
+- resultados finales de ejecución
+- registros de estado de reconciliación
 
-This supports:
+Esto admite:
 
-- idempotency
-- duplicate prevention
-- deferred incident review
-- broker-vs-internal state checks using pre-submit and post-submit state message IDs
-- ticket and broker-order correlation where available
-- symbol-volume delta checks so a pre-existing same-symbol position does not count as a successful reconciliation by itself
+- idempotencia
+- prevención de duplicados
+- revisión de incidentes diferida
+- comprobaciones de estado interno vs. del broker usando IDs de mensaje de estado previos y posteriores a la presentación
+- correlación de tickets y órdenes del broker donde está disponible
+- comprobaciones de delta de volumen de símbolo para que una posición existente del mismo símbolo no cuente como una reconciliación exitosa por sí sola
 
-## Audit Requirements
+## Requisitos de Auditoría
 
-Every attempt and outcome should be observable through:
+Cada intento y resultado debe ser observable a través de:
 
-- SQLite reconciliation tables
+- tablas de reconciliación SQLite
 - `logs/<mode>/audit_events.jsonl`
 - `logs/<mode>/alerts.jsonl`
 
-Important reason-code families:
+Familias de códigos de razón importantes:
 
 - `STATE_STALE`
 - `QUOTE_STALE`
@@ -151,18 +151,18 @@ Important reason-code families:
 - `ORDER_REJECTED`
 - `RECONCILIATION_MISMATCH`
 
-## Mode-Specific Behavior
+## Comportamiento Específico por Modo
 
-| Mode | Execution Behavior |
+| Modo | Comportamiento de Ejecución |
 | --- | --- |
-| `demo` | Simulated execution through paper-compatible components |
-| `paper` | Full execution routing without broker submission |
-| `backtest` | Historical execution simulation inside the backtest engine |
-| `live` | MT5 bridge decision publication and EA-side execution |
+| `demo` | Ejecución simulada a través de componentes compatibles con paper |
+| `paper` | Enrutamiento de ejecución completo sin presentación al broker |
+| `backtest` | Simulación de ejecución histórica dentro del motor de backtest |
+| `live` | Publicación de decisión del puente MT5 y ejecución del lado del EA |
 
-## Operational Expectations
+## Expectativas Operativas
 
-- treat repeated rejections as an incident
-- treat reconciliation mismatch as a higher-severity operational issue
-- do not reuse `decision_id` values
-- prefer blocking over retrying when state freshness is uncertain
+- trata los rechazos repetidos como un incidente
+- trata la discrepancia de reconciliación como un problema operativo de mayor severidad
+- no reutilices valores de `decision_id`
+- prefiere bloquear en lugar de reintentar cuando la frescura del estado es incierta

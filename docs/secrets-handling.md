@@ -1,59 +1,59 @@
-# Secrets Handling
+# Manejo de Secretos
 
-## Scope
+## Alcance
 
-This repository is intended to be safe for private GitHub publication and local supervised operation. Broker credentials, control-plane credentials, and runtime artifacts must stay local.
+Este repositorio está diseñado para ser seguro para la publicación privada en GitHub y la operación supervisada local. Las credenciales del broker, las credenciales del plano de control y los artefactos de runtime deben permanecer locales.
 
-## Sensitive Material
+## Material Sensible
 
-Treat the following as sensitive even in a private repository workflow:
+Trata lo siguiente como sensible incluso en un flujo de trabajo de repositorio privado:
 
-- XM broker login, password, and server values
-- `.env` files and any alternate local env files
-- local control tokens, Telegram bot tokens, and any bounded operator auth material
-- local audit databases, runtime logs, bridge payloads, reconciliation exports, and report outputs
-- screenshots or copied logs that include account identifiers, local paths, or operational metadata
+- valores de inicio de sesión, contraseña y servidor del broker XM
+- archivos `.env` y cualquier archivo env local alternativo
+- tokens de control local, tokens de bot de Telegram y cualquier material de autenticación del operador acotado
+- bases de datos de auditoría locales, registros de runtime, payloads del puente, exportaciones de reconciliación y salidas de informes
+- capturas de pantalla o registros copiados que incluyan identificadores de cuenta, rutas locales o metadatos operativos
 
-## Approved Storage Locations
+## Ubicaciones de Almacenamiento Aprobadas
 
-Store sensitive values only in local environment files or local secret stores.
+Almacena los valores sensibles solo en archivos de entorno locales o almacenes secretos locales.
 
-- Use [`.env.example`](../.env.example) as the placeholder template.
-- Copy it to `.env` locally and populate the real values there.
-- Keep YAML files environment-driven. Do not paste broker credentials or tokens into `config/*.yaml`.
+- Usa [`.env.example`](../.env.example) como plantilla de marcadores de posición.
+- Cópialo a `.env` localmente y completa los valores reales allí.
+- Mantén los archivos YAML controlados por entorno. No pegues credenciales del broker ni tokens en `config/*.yaml`.
 
-## Files That Must Stay Local
+## Archivos que Deben Permanecer Locales
 
-Do not publish or commit these classes of files:
+No publiques ni confirmes estas clases de archivos:
 
-- `.env` and any `.env.*` variant except `.env.example`
+- `.env` y cualquier variante `.env.*` excepto `.env.example`
 - `data/*.sqlite*`, `data/control_center/**`, `data/llm_context_queue/**`, `data/demo_validation/**`
 - `logs/**`
 - `reports/**`
-- `mql5/Files/inbound/**` and `mql5/Files/outbound/**`
-- generated metadata such as `*.egg-info/`
+- `mql5/Files/inbound/**` y `mql5/Files/outbound/**`
+- metadatos generados como `*.egg-info/`
 
-## Operator Workflow
+## Flujo de Trabajo del Operador
 
-Before a GitHub backup or manual archive:
+Antes de un respaldo en GitHub o archivo manual:
 
-1. Review [`.env.example`](../.env.example) and confirm it contains placeholders only.
-2. Confirm `.env` remains local and is not copied into another file.
-3. Inspect `data/`, `logs/`, `reports/`, and `mql5/Files/` for runtime artifacts that should stay local.
-4. Remove or redact any documentation snippet that contains a user-specific absolute path.
-5. If sensitive material was ever committed previously, clean it from Git history before publication.
+1. Revisa [`.env.example`](../.env.example) y confirma que contiene solo marcadores de posición.
+2. Confirma que `.env` permanece local y no se copia en otro archivo.
+3. Inspecciona `data/`, `logs/`, `reports/` y `mql5/Files/` en busca de artefactos de runtime que deben permanecer locales.
+4. Elimina o redacta cualquier fragmento de documentación que contenga una ruta absoluta específica del usuario.
+5. Si alguna vez se confirmó material sensible anteriormente, límpialo del historial de Git antes de la publicación.
 
-## Rotation And Response
+## Rotación y Respuesta
 
-If a secret is exposed:
+Si se expone un secreto:
 
-1. Rotate the XM password or relevant credential immediately.
-2. Replace local control tokens, Telegram bot tokens, or any other leaked operator credentials.
-3. Invalidate any cached session tied to the leaked value.
-4. Re-run the startup self-check and confirm the local configuration still resolves correctly.
-5. Clean Git history if the exposure reached a commit, stash, or backup archive.
+1. Rota la contraseña de XM u otra credencial relevante inmediatamente.
+2. Reemplaza los tokens de control local, los tokens de bot de Telegram o cualquier otra credencial de operador filtrada.
+3. Invalida cualquier sesión en caché vinculada al valor filtrado.
+4. Vuelve a ejecutar la autoverificación de arranque y confirma que la configuración local todavía se resuelve correctamente.
+5. Limpia el historial de Git si la exposición llegó a un commit, stash o archivo de respaldo.
 
-## Notes
+## Notas
 
-- Private GitHub is not a substitute for secret management.
-- The startup self-check now emits a `publication_hygiene` warning when local secret or runtime artifacts are present in the repository tree.
+- GitHub privado no es un sustituto de la gestión de secretos.
+- La autoverificación de arranque ahora emite una advertencia de `publication_hygiene` cuando hay secretos locales o artefactos de runtime presentes en el árbol del repositorio.

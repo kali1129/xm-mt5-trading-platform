@@ -1,35 +1,35 @@
-# GitHub Backup Guide
+# Guía de Respaldo en GitHub
 
-## Purpose
+## Propósito
 
-Use GitHub as the primary code backup for this repository. Keep `main` as the primary protected branch, create timestamped backup tags for repeatable recovery points, and create an optional backup branch for major milestones.
+Usa GitHub como el respaldo principal de código para este repositorio. Mantén `main` como la rama protegida principal, crea etiquetas de respaldo con marca de tiempo para puntos de recuperación repetibles y crea una rama de respaldo opcional para hitos importantes.
 
-## Backup Strategy
+## Estrategia de Respaldo
 
-1. Keep `main` as the primary working and recovery branch.
-2. Protect `main` in GitHub with at least:
-   - pull request review requirements
-   - required CI checks
-   - force-push disabled
-   - deletion disabled
-3. Create a timestamped annotated backup tag before major milestones, supervised demo launches, or risky refactors.
-4. Optionally create a backup branch for larger milestones where you want an easy branch-based restore target.
-5. Never commit `.env`, broker credentials, tokens, session data, runtime databases, logs, or MT5 bridge artifacts.
+1. Mantén `main` como la rama de trabajo y recuperación principal.
+2. Protege `main` en GitHub con al menos:
+   - requisitos de revisión de pull request
+   - comprobaciones de CI requeridas
+   - fuerza de push deshabilitada
+   - eliminación deshabilitada
+3. Crea una etiqueta de respaldo anotada con marca de tiempo antes de hitos importantes, lanzamientos supervisados de demo o refactorizaciones arriesgadas.
+4. Opcionalmente crea una rama de respaldo para hitos más grandes donde quieras un objetivo de restauración basado en ramas fácil.
+5. Nunca confirmes `.env`, credenciales del broker, tokens, datos de sesión, bases de datos de runtime, registros o artefactos del puente MT5.
 
-## Pre-Push Checklist
+## Lista de Verificación Pre-Push
 
-1. Confirm [`.env.example`](../.env.example) contains placeholders only.
-2. Confirm `.env` exists only locally and is excluded by `.gitignore`.
-3. Confirm no broker credentials, API tokens, webhook URLs, session files, or account identifiers were added to `config/`, `docs/`, `scripts/`, or `tests/`.
-4. Confirm runtime outputs under `data/`, `logs/`, `reports/`, and `mql5/Files/` are excluded.
-5. Confirm generated metadata such as `*.egg-info/`, caches, and local virtual environments are excluded.
-6. Review docs for generic paths only. Replace any user-specific `C:\Users\...` examples before publication.
-7. Run the demo self-check and confirm there are no errors.
-8. Run the test suite and confirm it passes.
-9. Confirm the working tree is clean before tagging or pushing.
-10. If the repository already had Git history, verify no sensitive files were previously committed. If they were, clean history before pushing.
+1. Confirma que [`.env.example`](../.env.example) contiene solo marcadores de posición.
+2. Confirma que `.env` existe solo localmente y está excluido por `.gitignore`.
+3. Confirma que no se agregaron credenciales del broker, tokens de API, URLs de webhook, archivos de sesión o identificadores de cuenta a `config/`, `docs/`, `scripts/` o `tests/`.
+4. Confirma que las salidas de runtime bajo `data/`, `logs/`, `reports/` y `mql5/Files/` están excluidas.
+5. Confirma que los metadatos generados como `*.egg-info/`, cachés y entornos virtuales locales están excluidos.
+6. Revisa los docs para rutas genéricas solamente. Reemplaza cualquier ejemplo específico del usuario `C:\Users\...` antes de la publicación.
+7. Ejecuta la autoverificación de demo y confirma que no hay errores.
+8. Ejecuta la suite de pruebas y confirma que pasa.
+9. Confirma que el árbol de trabajo está limpio antes de etiquetar o empujar.
+10. Si el repositorio ya tenía historial de Git, verifica que no se confirmaron archivos sensibles previamente. Si lo fueron, limpia el historial antes de empujar.
 
-## Recommended Validation Commands
+## Comandos de Validación Recomendados
 
 ```powershell
 python .\scripts\run_self_check.py --mode demo --json
@@ -38,7 +38,7 @@ git status --short --ignored
 git check-ignore -v .env data\xm_bot.sqlite3 logs\demo\audit_events.jsonl reports\backtests\eurusd_m5\summary.json mql5\Files\inbound\control_flags.txt
 ```
 
-## Create a Backup Snapshot
+## Crear una Instantánea de Respaldo
 
 Python:
 
@@ -56,46 +56,46 @@ PowerShell:
 .\scripts\create_backup_tag.ps1 -Label release-candidate -CreateBranch -Push -RunTests
 ```
 
-Dry-run preview:
+Vista previa de ejecución en seco:
 
 ```powershell
 python .\scripts\create_backup_tag.py --label smoke --dry-run
 python .\scripts\create_backup_tag.py --label smoke --dry-run --allow-dirty
 ```
 
-Tag format:
+Formato de etiqueta:
 
 - `backup-YYYYMMDDTHHMMSSZ`
 - `backup-YYYYMMDDTHHMMSSZ-label`
 
-Optional branch format:
+Formato de rama opcional:
 
 - `backup/YYYYMMDDTHHMMSSZ`
 - `backup/YYYYMMDDTHHMMSSZ-label`
 
-## Private GitHub Publication
+## Publicación Privada en GitHub
 
-Use placeholders exactly as shown below:
+Usa exactamente los marcadores de posición que se muestran a continuación:
 
 - `<GITHUB_OWNER>`
 - `<REPO_NAME>`
 - `<LOCAL_REPO_PATH>`
 
-Preferred GitHub CLI flow:
+Flujo preferido con GitHub CLI:
 
 ```powershell
 gh repo create <GITHUB_OWNER>/<REPO_NAME> --private --source <LOCAL_REPO_PATH> --remote origin --push
 ```
 
-Important:
+Importante:
 
-- Do not initialize the remote with a README, license, or `.gitignore` when pushing an existing local repository.
-- Keep the target repository private.
-- Run the command from the local repository root or pass the full local path.
+- No inicialices el repositorio remoto con un README, licencia o `.gitignore` al empujar un repositorio local existente.
+- Mantén el repositorio de destino privado.
+- Ejecuta el comando desde la raíz del repositorio local o pasa la ruta local completa.
 
-## Idempotent Publish Flow
+## Flujo de Publicación Idempotente
 
-If `origin` does not exist yet:
+Si `origin` aún no existe:
 
 ```powershell
 cd <LOCAL_REPO_PATH>
@@ -105,7 +105,7 @@ gh auth login
 gh repo create <GITHUB_OWNER>/<REPO_NAME> --private --source <LOCAL_REPO_PATH> --remote origin --push
 ```
 
-If `origin` already exists and only the push is pending:
+Si `origin` ya existe y solo está pendiente el push:
 
 ```powershell
 cd <LOCAL_REPO_PATH>
@@ -114,7 +114,7 @@ git push -u origin main
 git push --tags
 ```
 
-If `origin` exists but points at the wrong repository:
+Si `origin` existe pero apunta al repositorio equivocado:
 
 ```powershell
 cd <LOCAL_REPO_PATH>
@@ -123,14 +123,14 @@ git push -u origin main
 git push --tags
 ```
 
-If GitHub CLI is not installed:
+Si GitHub CLI no está instalado:
 
 ```powershell
 winget install --id GitHub.cli -e
 gh auth login
 ```
 
-## Verification Steps
+## Pasos de Verificación
 
 ```powershell
 cd <LOCAL_REPO_PATH>
@@ -141,17 +141,17 @@ git ls-remote origin
 git tag --sort=-creatordate | Select-Object -First 10
 ```
 
-Expected result:
+Resultado esperado:
 
-- `git status` shows a clean working tree
-- `git remote -v` shows `origin`
-- `git branch -vv` shows `main`
-- `git ls-remote origin` returns remote refs without authentication or URL errors
-- recent backup tags are visible locally and remotely after push
+- `git status` muestra un árbol de trabajo limpio
+- `git remote -v` muestra `origin`
+- `git branch -vv` muestra `main`
+- `git ls-remote origin` devuelve referencias remotas sin errores de autenticación o URL
+- las etiquetas de respaldo recientes son visibles localmente y remotamente después del push
 
-## Restore Guide
+## Guía de Restauración
 
-Restore the latest `main` branch:
+Restaurar la rama `main` más reciente:
 
 ```powershell
 git clone https://github.com/<GITHUB_OWNER>/<REPO_NAME>.git
@@ -159,48 +159,48 @@ cd <REPO_NAME>
 git checkout main
 ```
 
-Restore a backup tag:
+Restaurar una etiqueta de respaldo:
 
 ```powershell
 git fetch --tags
 git checkout tags/<BACKUP_TAG>
 ```
 
-Restore from a backup tag into a new branch:
+Restaurar desde una etiqueta de respaldo en una nueva rama:
 
 ```powershell
 git fetch --tags
 git checkout -b restore/<BACKUP_TAG> tags/<BACKUP_TAG>
 ```
 
-Restore a backup branch:
+Restaurar una rama de respaldo:
 
 ```powershell
 git fetch origin
 git checkout -b restore/<BACKUP_BRANCH> origin/<BACKUP_BRANCH>
 ```
 
-## Safe Release Checklist
+## Lista de Verificación de Lanzamiento Seguro
 
-1. `main` is clean and up to date.
-2. CI is passing or the latest local validation is green.
-3. No `.env`, secrets, broker credentials, or runtime artifacts are staged.
-4. The backup tag is created and optionally pushed.
-5. The operator can restore from `main`, a tag, or a backup branch.
-6. The target GitHub repository is private.
+1. `main` está limpio y actualizado.
+2. CI está pasando o la última validación local está en verde.
+3. No hay `.env`, secretos, credenciales del broker ni artefactos de runtime en el staging.
+4. La etiqueta de respaldo está creada y opcionalmente empujada.
+5. El operador puede restaurar desde `main`, una etiqueta o una rama de respaldo.
+6. El repositorio de GitHub de destino es privado.
 
-## If Sensitive Files Were Previously Tracked
+## Si Se Rastrearon Archivos Sensibles Previamente
 
-Removing a file from the working tree is not enough. Remove it from the Git index and clean history before publication.
+Eliminar un archivo del árbol de trabajo no es suficiente. Elimínalo del índice de Git y limpia el historial antes de la publicación.
 
-Suggested operator steps:
+Pasos sugeridos para el operador:
 
-1. Untrack the file or directory from Git.
-2. Rotate any exposed credential.
-3. Rewrite history if the secret ever reached a commit.
-4. Force-push only after confirming the cleaned history is correct.
+1. Deja de rastrear el archivo o directorio desde Git.
+2. Rota la credencial de XM u otra credencial relevante inmediatamente.
+3. Reescribe el historial si el secreto llegó a un commit.
+4. Fuerza el push solo después de confirmar que el historial limpiado es correcto.
 
-## Review Focus Areas
+## Áreas de Enfoque de Revisión
 
 - [README.md](../README.md)
 - [docs/deployment.md](deployment.md)

@@ -1,19 +1,19 @@
-# OpenClaw Decoupling Inventory
+# Inventario de Desacoplamiento de OpenClaw
 
-## Purpose
+## Propósito
 
-This inventory identifies every current OpenClaw dependency that still appears in runtime code, control-plane code, configuration, tests, and documentation. The goal is to remove the OpenClaw dependency safely without changing MT5 execution authority, Python risk authority, or Telegram operator features.
+Este inventario identifica cada dependencia actual de OpenClaw que todavía aparece en el código de runtime, código del plano de control, configuración, pruebas y documentación. El objetivo es eliminar la dependencia de OpenClaw de forma segura sin cambiar la autoridad de ejecución de MT5, la autoridad de riesgo de Python ni las características del operador de Telegram.
 
-## Classification Rules
+## Reglas de Clasificación
 
-- `runtime critical`: required by the current local operator/control surface or startup/runtime checks
-- `optional`: present at runtime, but not required for MT5 trade execution or risk enforcement
-- `documentation only`: docs/config references with no direct runtime effect
-- `deprecated`: compatibility surface or unused setting that should be removed after replacement exists
+- `runtime critical`: requerido por la superficie de operador/control local actual o las comprobaciones de arranque/runtime
+- `optional`: presente en runtime, pero no requerido para la ejecución de operaciones MT5 o la aplicación de riesgo
+- `documentation only`: referencias en docs/config sin efecto directo en runtime
+- `deprecated`: superficie de compatibilidad o configuración no utilizada que debe eliminarse después de que exista un reemplazo
 
-## Files Inspected
+## Archivos Inspeccionados
 
-Search scope covered all `*.py`, `*.md`, `*.yaml`, `*.yml`, and `*.ps1` files under:
+El alcance de búsqueda cubrió todos los archivos `*.py`, `*.md`, `*.yaml`, `*.yml` y `*.ps1` bajo:
 
 - `src/decision`
 - `src/integrations`
@@ -24,7 +24,7 @@ Search scope covered all `*.py`, `*.md`, `*.yaml`, `*.yml`, and `*.ps1` files un
 - `scripts`
 - `tests`
 
-Key files inspected in detail:
+Archivos clave inspeccionados en detalle:
 
 - `src/decision/coordinator.py`
 - `src/settings/models.py`
@@ -47,54 +47,54 @@ Key files inspected in detail:
 - `config/base.yaml`
 - `config/openclaw-control.yaml`
 
-## Dependency Inventory
+## Inventario de Dependencias
 
-| Area | Files | Current role | Classification | Next disposition |
+| Área | Archivos | Rol actual | Clasificación | Disposición siguiente |
 | --- | --- | --- | --- | --- |
-| Startup runtime probe | `src/settings/startup_self_check.py`, `src/integrations/openclaw_runtime.py` | Reports `openclaw_control_plane` availability and requires OpenClaw token/config for Telegram control readiness | `runtime critical` for current ops checks, not trade execution critical | `replace` with neutral local control-plane readiness check |
-| Coordinator startup logging | `src/decision/coordinator.py` | Probes OpenClaw control plane and records `openclaw_control_plane` audit event; builds startup incident payload through `OpenClawAdapter` | `optional` | `remove` after neutral control-plane status event exists |
-| Local command-center core | `src/integrations/openclaw_command_center.py`, `src/integrations/openclaw_command_router.py`, `src/integrations/openclaw_command_models.py`, `src/integrations/openclaw_policy_guard.py`, `src/integrations/openclaw_authz.py`, `src/integrations/openclaw_approval_flow.py` | Actual local control plane used by Telegram and local operator requests | `runtime critical` for current operator workflow | `replace` with neutral `local_command_center` naming and config, preserve behavior |
-| Telegram operator panel | `src/integrations/telegram_command_center.py`, `scripts/run_telegram_control_bot.py` | Telegram panel delegates every operator action into the OpenClaw command-center stack and uses `OPENCLAW_CONTROL_TOKEN` | `runtime critical` for Telegram control | `replace` its dependency with the neutral local command center, preserve Telegram UX |
-| Control-center views | `src/monitoring/control_center_views.py` | Builds status/health/export views using OpenClaw config/status/process state | `runtime critical` for current command center | `replace` with neutral control-center views |
-| Health wording | `src/monitoring/healthcheck.py` | Has OpenClaw-specific control-plane wording only | `optional` | `replace` wording with neutral local control-plane wording |
-| OpenClaw runtime config | `config/openclaw-control.yaml`, `src/integrations/openclaw_runtime.py` | Local control-plane config, token hash, heartbeat, process state, exports | `runtime critical` for current command center | `replace` with neutral `control-center.yaml`; keep temporary loader alias during migration |
-| Settings/env knobs | `config/base.yaml`, `src/settings/models.py`, `src/settings/loader.py` | Carries `OPENCLAW_ENABLED` and `OPENCLAW_WEBHOOK_URL` into app settings | `optional` | `remove` or `stub` after neutral control-plane setting is introduced |
-| Orchestration adapter | `src/integrations/openclaw_adapter.py` | Bounded event packaging and startup compatibility payloads; no execution authority | `optional` | `remove` |
-| Event bus and task router | `src/integrations/openclaw_event_bus.py`, `src/integrations/openclaw_task_router.py` | Queue-style orchestration/event routing for OpenClaw workflows | `optional` | `remove` unless a generic local queue abstraction is explicitly kept |
-| Integration exports | `src/integrations/__init__.py` | Re-exports OpenClaw types and adapter classes | `deprecated` | `remove` after imports are rewired |
-| Token/hash env surface | `OPENCLAW_CONTROL_TOKEN`, `OPENCLAW_CONTROL_TOKEN_SHA256` in code/docs/tests | Auth for current local command center and Telegram panel | `runtime critical` today, but naming is vendor-coupled | `replace` with neutral local control token names; keep alias temporarily |
-| Webhook env surface | `OPENCLAW_WEBHOOK_URL` in settings/docs | Loaded into settings but not used in the active runtime flow | `deprecated` | `remove` |
-| OpenClaw docs | `docs/openclaw-command-center.md`, `docs/openclaw-integration.md`, `docs/openclaw-security.md`, `docs/openclaw-setup.md` | Operator and architecture docs for OpenClaw-specific control plane | `documentation only` | `remove` or `replace` with neutral local control-center docs |
-| Mixed docs with OpenClaw mentions | `docs/architecture.md`, `docs/deployment.md`, `docs/operations.md`, `docs/monitoring-audit.md`, `docs/telegram-command-center.md`, `docs/secrets-handling.md`, `docs/github-backup.md` | Cross-references, env examples, backup and security notes | `documentation only` | `replace` targeted references after runtime migration |
-| Tests for OpenClaw stack | `tests/test_openclaw_command_center.py`, `tests/test_openclaw_integration.py`, `tests/test_openclaw_policy_guard.py`, `tests/test_openclaw_runtime.py` | Coverage for current OpenClaw-named command center and orchestration stack | `optional` | `replace` with generic local command-center tests; remove orchestration-only tests if feature removed |
-| Tests with OpenClaw flags | `tests/test_settings.py`, `tests/test_coordinator_live_service.py`, `tests/test_decision_flow_integration.py`, `tests/test_backtest*.py`, `tests/test_paper_simulator.py`, `tests/test_telegram_command_center.py` | Use `OPENCLAW_ENABLED` or OpenClaw token/config assumptions in fixtures and assertions | `optional` | `replace` as part of config and Telegram migration |
+| Sondeo de runtime de arranque | `src/settings/startup_self_check.py`, `src/integrations/openclaw_runtime.py` | Reporta disponibilidad de `openclaw_control_plane` y requiere token/configuración de OpenClaw para la preparación del control de Telegram | `runtime critical` para las comprobaciones de operaciones actuales, no crítico para la ejecución de operaciones | `replace` con comprobación de preparación del plano de control local neutral |
+| Registro de arranque del coordinador | `src/decision/coordinator.py` | Sondea el plano de control de OpenClaw y registra el evento de auditoría `openclaw_control_plane`; construye el payload de incidente de arranque a través de `OpenClawAdapter` | `optional` | `remove` después de que exista un evento de estado de plano de control neutral |
+| Centro de comandos local central | `src/integrations/openclaw_command_center.py`, `src/integrations/openclaw_command_router.py`, `src/integrations/openclaw_command_models.py`, `src/integrations/openclaw_policy_guard.py`, `src/integrations/openclaw_authz.py`, `src/integrations/openclaw_approval_flow.py` | Plano de control local real usado por Telegram y solicitudes del operador local | `runtime critical` para el flujo de trabajo del operador actual | `replace` con nombres y configuración `local_command_center` neutral, preservando el comportamiento |
+| Panel de operador de Telegram | `src/integrations/telegram_command_center.py`, `scripts/run_telegram_control_bot.py` | El panel de Telegram delega cada acción del operador al stack del centro de comandos de OpenClaw y usa `OPENCLAW_CONTROL_TOKEN` | `runtime critical` para el control de Telegram | `replace` su dependencia con el centro de comandos local neutral, preservando la UX de Telegram |
+| Vistas del centro de control | `src/monitoring/control_center_views.py` | Construye vistas de estado/salud/exportación usando el estado/configuración/proceso de OpenClaw | `runtime critical` para el centro de comandos actual | `replace` con vistas del centro de control neutral |
+| Redacción de salud | `src/monitoring/healthcheck.py` | Solo tiene redacción específica del plano de control de OpenClaw | `optional` | `replace` la redacción con redacción del plano de control local neutral |
+| Configuración de runtime de OpenClaw | `config/openclaw-control.yaml`, `src/integrations/openclaw_runtime.py` | Configuración del plano de control local, hash de token, latido, estado de proceso, exportaciones | `runtime critical` para el centro de comandos actual | `replace` con `control-center.yaml` neutral; mantener alias de cargador temporal durante la migración |
+| Controles de configuración/entorno | `config/base.yaml`, `src/settings/models.py`, `src/settings/loader.py` | Lleva `OPENCLAW_ENABLED` y `OPENCLAW_WEBHOOK_URL` a la configuración de la aplicación | `optional` | `remove` o `stub` después de que se introduzca la configuración del plano de control neutral |
+| Adaptador de orquestación | `src/integrations/openclaw_adapter.py` | Empaquetado de eventos acotados y payloads de compatibilidad de arranque; sin autoridad de ejecución | `optional` | `remove` |
+| Bus de eventos y enrutador de tareas | `src/integrations/openclaw_event_bus.py`, `src/integrations/openclaw_task_router.py` | Enrutamiento de eventos/orquestación estilo cola para flujos de trabajo de OpenClaw | `optional` | `remove` a menos que se mantenga explícitamente una abstracción de cola local genérica |
+| Exportaciones de integración | `src/integrations/__init__.py` | Reexporta tipos y clases de adaptador de OpenClaw | `deprecated` | `remove` después de que se reconfiguren las importaciones |
+| Superficie de entorno de token/hash | `OPENCLAW_CONTROL_TOKEN`, `OPENCLAW_CONTROL_TOKEN_SHA256` en código/docs/pruebas | Autenticación para el centro de comandos local actual y el panel de Telegram | `runtime critical` hoy, pero el nombre está acoplado al proveedor | `replace` con nombres de token de control local neutral; mantener alias temporalmente |
+| Superficie de entorno de webhook | `OPENCLAW_WEBHOOK_URL` en configuración/docs | Cargado en configuración pero no usado en el flujo de runtime activo | `deprecated` | `remove` |
+| Docs de OpenClaw | `docs/openclaw-command-center.md`, `docs/openclaw-integration.md`, `docs/openclaw-security.md`, `docs/openclaw-setup.md` | Docs de operador y arquitectura para el plano de control específico de OpenClaw | `documentation only` | `remove` o `replace` con docs del centro de control local neutral |
+| Docs mixtos con menciones de OpenClaw | `docs/architecture.md`, `docs/deployment.md`, `docs/operations.md`, `docs/monitoring-audit.md`, `docs/telegram-command-center.md`, `docs/secrets-handling.md`, `docs/github-backup.md` | Referencias cruzadas, ejemplos de entorno, notas de respaldo y seguridad | `documentation only` | `replace` referencias específicas después de la migración del runtime |
+| Pruebas para el stack de OpenClaw | `tests/test_openclaw_command_center.py`, `tests/test_openclaw_integration.py`, `tests/test_openclaw_policy_guard.py`, `tests/test_openclaw_runtime.py` | Cobertura para el centro de comandos y el stack de orquestación con nombre de OpenClaw actual | `optional` | `replace` con pruebas genéricas del centro de comandos local; eliminar pruebas solo de orquestación si la característica es eliminada |
+| Pruebas con indicadores de OpenClaw | `tests/test_settings.py`, `tests/test_coordinator_live_service.py`, `tests/test_decision_flow_integration.py`, `tests/test_backtest*.py`, `tests/test_paper_simulator.py`, `tests/test_telegram_command_center.py` | Usan `OPENCLAW_ENABLED` o suposiciones de token/configuración de OpenClaw en fixtures y aserciones | `optional` | `replace` como parte de la migración de configuración y Telegram |
 
-## Current Safety Assessment
+## Evaluación de Seguridad Actual
 
-### What is not OpenClaw-critical
+### Lo que no es crítico para OpenClaw
 
-- MT5 bridge
-- strategy engine
-- risk engine
-- order routing
-- reconciliation logic
-- failover policy engine
-- news gate logic
-- execution authority
+- Puente MT5
+- motor de estrategia
+- motor de riesgo
+- enrutamiento de órdenes
+- lógica de reconciliación
+- motor de política de failover
+- lógica de puerta de noticias
+- autoridad de ejecución
 
-OpenClaw is not in the broker execution path. It is currently an operator/control-plane dependency and a startup/reporting dependency.
+OpenClaw no está en la ruta de ejecución del broker. Actualmente es una dependencia del operador/plano de control y una dependencia de arranque/reporte.
 
-### What is currently coupled
+### Lo que está actualmente acoplado
 
-- Telegram control is coupled to OpenClaw-named request, auth, policy, and routing models.
-- Startup checks and dashboards still use OpenClaw-specific status names and readiness logic.
-- The coordinator still emits an OpenClaw startup audit event even though trade execution does not require it.
+- El control de Telegram está acoplado a los modelos de solicitud, autenticación, política y enrutamiento con nombre de OpenClaw.
+- Las comprobaciones de arranque y los dashboards todavía usan nombres de estado específicos de OpenClaw y lógica de preparación.
+- El coordinador todavía emite un evento de auditoría de arranque de OpenClaw aunque la ejecución de operaciones no lo requiera.
 
-## What Should Change Next
+## Qué Debe Cambiar Después
 
-These are the exact files that should change in the next implementation pass.
+Estos son los archivos exactos que deben cambiar en el próximo pase de implementación.
 
-### First wave: neutralize the control plane without changing behavior
+### Primera oleada: neutralizar el plano de control sin cambiar el comportamiento
 
 - `src/integrations/openclaw_command_center.py`
 - `src/integrations/openclaw_command_router.py`
@@ -106,12 +106,12 @@ These are the exact files that should change in the next implementation pass.
 - `scripts/run_telegram_control_bot.py`
 - `config/openclaw-control.yaml`
 
-Recommended action:
+Acción recomendada:
 
-- introduce neutral replacements such as `local_command_center.py`, `local_command_router.py`, `local_command_models.py`, and `config/control-center.yaml`
-- keep OpenClaw-named shims temporarily so Telegram and tests keep working during migration
+- introducir reemplazos neutrales como `local_command_center.py`, `local_command_router.py`, `local_command_models.py` y `config/control-center.yaml`
+- mantener los módulos con nombre de OpenClaw como envoltorios o alias temporalmente para que Telegram y las pruebas sigan funcionando durante la migración
 
-### Second wave: remove runtime/status coupling
+### Segunda oleada: eliminar el acoplamiento de runtime/estado
 
 - `src/settings/models.py`
 - `src/settings/loader.py`
@@ -120,24 +120,24 @@ Recommended action:
 - `src/monitoring/healthcheck.py`
 - `src/decision/coordinator.py`
 
-Recommended action:
+Acción recomendada:
 
-- replace `openclaw_enabled` and `openclaw_webhook_url`
-- replace `openclaw_control_plane` health item with a neutral local control-plane or command-center item
-- remove the coordinator startup dependency on `OpenClawAdapter`
+- reemplazar `openclaw_enabled` y `openclaw_webhook_url`
+- reemplazar el elemento de salud `openclaw_control_plane` con un elemento del plano de control local neutral o del centro de comandos
+- eliminar la dependencia del coordinador en el arranque de `OpenClawAdapter`
 
-### Third wave: remove optional orchestration remnants
+### Tercera oleada: eliminar los restos de orquestación opcionales
 
 - `src/integrations/openclaw_adapter.py`
 - `src/integrations/openclaw_event_bus.py`
 - `src/integrations/openclaw_task_router.py`
 - `src/integrations/__init__.py`
 
-Recommended action:
+Acción recomendada:
 
-- delete these once no runtime or docs references remain
+- eliminar estos una vez que no queden referencias de runtime o docs
 
-### Fourth wave: clean docs and tests
+### Cuarta oleada: limpiar docs y pruebas
 
 - `docs/openclaw-command-center.md`
 - `docs/openclaw-integration.md`
@@ -154,53 +154,53 @@ Recommended action:
 - `tests/test_openclaw_integration.py`
 - `tests/test_openclaw_policy_guard.py`
 - `tests/test_openclaw_runtime.py`
-- related settings/Telegram/coordinator tests
+- pruebas relacionadas de configuración/Telegram/coordinador
 
-## Safe Decoupling Order
+## Orden de Desacoplamiento Seguro
 
-1. **Create neutral local command-center modules first**
-   - Keep the existing OpenClaw-named modules as wrappers or aliases.
-   - Do not touch MT5, execution, or risk logic.
+1. **Crear primero módulos neutrales del centro de comandos local**
+   - Mantener los módulos con nombre de OpenClaw existentes como envoltorios o alias.
+   - No tocar la lógica de MT5, ejecución ni riesgo.
 
-2. **Rewire Telegram to the neutral command center**
-   - Preserve current commands, auth, approvals, and audit logging.
-   - Introduce neutral token names, but keep `OPENCLAW_CONTROL_TOKEN` as a temporary alias.
+2. **Recablear Telegram al centro de comandos neutral**
+   - Preservar los comandos, autenticación, aprobaciones y registro de auditoría actuales.
+   - Introducir nombres de token neutros, pero mantener `OPENCLAW_CONTROL_TOKEN` como alias temporal.
 
-3. **Replace startup and health references**
-   - Replace `openclaw_control_plane` with neutral local control-plane readiness.
-   - Keep degraded behavior safe: if the command center is unavailable, trading continues without control-plane actions.
+3. **Reemplazar referencias de arranque y salud**
+   - Reemplazar `openclaw_control_plane` con preparación del plano de control local neutral.
+   - Mantener el comportamiento degradado seguro: si el centro de comandos no está disponible, el trading continúa sin acciones del plano de control.
 
-4. **Remove coordinator startup-only OpenClaw payloads**
-   - Delete `OpenClawAdapter` usage from startup.
-   - Preserve audit logging with a neutral event name.
+4. **Eliminar payloads de arranque solo del coordinador de OpenClaw**
+   - Eliminar el uso de `OpenClawAdapter` del arranque.
+   - Preservar el registro de auditoría con un nombre de evento neutral.
 
-5. **Delete unused orchestration/event-bus code**
-   - Only after no imports remain.
+5. **Eliminar código de orquestación/bus de eventos no utilizado**
+   - Solo después de que no queden importaciones.
 
-6. **Remove OpenClaw-specific config/env/docs/tests**
-   - Remove `OPENCLAW_ENABLED`
-   - Remove `OPENCLAW_WEBHOOK_URL`
-   - Rename control token and config file
-   - Update docs and tests last
+6. **Eliminar configuración/entorno/docs/pruebas específicas de OpenClaw**
+   - Eliminar `OPENCLAW_ENABLED`
+   - Eliminar `OPENCLAW_WEBHOOK_URL`
+   - Renombrar el token de control y el archivo de configuración
+   - Actualizar docs y pruebas al final
 
-## Safe Transition Notes
+## Notas de Transición Segura
 
-- Telegram control must not be removed during transition. It should move from an OpenClaw-named backend to a neutral local command-center backend.
-- Failover behavior should remain unchanged. It is driven by `llm_failover.py` and does not require OpenClaw.
-- Manual safety controls must remain intact:
-  - kill switch file
-  - bridge control flags
-  - startup self-check
-  - reconciliation approval log
-  - audit logging
-- No MT5 EA changes are required for the OpenClaw decoupling pass.
+- El control de Telegram no debe eliminarse durante la transición. Debe moverse de un backend con nombre de OpenClaw a un backend del centro de comandos local neutral.
+- El comportamiento de failover debe permanecer sin cambios. Está impulsado por `llm_failover.py` y no requiere OpenClaw.
+- Los controles de seguridad manuales deben permanecer intactos:
+  - archivo kill switch
+  - indicadores de control del puente
+  - autoverificación de arranque
+  - registro de aprobación de reconciliación
+  - registro de auditoría
+- No se requieren cambios en el EA de MT5 para el pase de desacoplamiento de OpenClaw.
 
-## Recommended Temporary Compatibility Layer
+## Capa de Compatibilidad Temporal Recomendada
 
-Preserve these temporarily while migrating:
+Preservar estos temporalmente durante la migración:
 
-- `OPENCLAW_CONTROL_TOKEN` as an alias to a neutral local control token
-- `config/openclaw-control.yaml` as a thin compatibility config that forwards to the neutral config loader
-- OpenClaw-named Python modules as import shims that forward to neutral classes
+- `OPENCLAW_CONTROL_TOKEN` como alias a un token de control local neutral
+- `config/openclaw-control.yaml` como una configuración de compatibilidad delgada que reenvía al cargador de configuración neutral
+- Módulos de Python con nombre de OpenClaw como shims de importación que reenvían a clases neutras
 
-This keeps supervised demo operation stable while the dependency is removed in stages.
+Esto mantiene la operación de demo supervisada estable mientras la dependencia se elimina por etapas.

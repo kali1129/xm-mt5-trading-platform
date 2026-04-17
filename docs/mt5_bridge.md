@@ -1,23 +1,23 @@
-# MT5 Execution Bridge
+# Puente de Ejecución MT5
 
-This document describes the JSON bridge between the Python decision engine and the MetaTrader 5 Expert Advisor for XM.
+Este documento describe el puente JSON entre el motor de decisiones de Python y el Expert Advisor de MetaTrader 5 para XM.
 
-## Design assumptions
+## Supuestos de diseño
 
-1. The EA is attached to one chart for the active execution symbol.
-2. The EA is the only component allowed to submit live trade requests.
-3. Python writes bounded decision files and never calls `order_send` directly in the preferred bridge flow.
-4. The bridge uses local filesystem directories under `MQL5\Files\inbound` and `MQL5\Files\outbound`.
-5. The Python connector treats `.json` files as immutable audit artifacts and uses SQLite to track which message IDs have already been processed.
-6. The EA rejects stale decisions using `created_at_epoch + valid_for_seconds`.
-7. The EA computes lot size from `risk_pct`, current equity, and stop distance for `OPEN_LONG` and `OPEN_SHORT`.
-8. For `REDUCE`, the EA interprets `risk_pct` as the fraction of current symbol exposure to close.
-9. For `CLOSE`, the EA closes the full open symbol exposure.
-10. `HOLD` and `BLOCK` never place orders. They still produce execution result payloads for auditability.
-11. State payloads may be produced even when the terminal is disconnected or quotes are stale. Python should inspect `terminal_status` and freshness before producing decisions.
-12. The current starter coordinator still contains legacy live-mode components. The bridge contract and connector introduced here are the preferred live execution boundary.
+1. El EA está adjunto a un gráfico para el símbolo de ejecución activo.
+2. El EA es el único componente autorizado a enviar solicitudes de operaciones en vivo.
+3. Python escribe archivos de decisión acotados y nunca llama a `order_send` directamente en el flujo de puente preferido.
+4. El puente usa directorios del sistema de archivos local bajo `MQL5\Files\inbound` y `MQL5\Files\outbound`.
+5. El conector de Python trata los archivos `.json` como artefactos de auditoría inmutables y usa SQLite para rastrear qué IDs de mensaje ya han sido procesados.
+6. El EA rechaza decisiones obsoletas usando `created_at_epoch + valid_for_seconds`.
+7. El EA calcula el tamaño del lote a partir de `risk_pct`, el patrimonio actual y la distancia de stop para `OPEN_LONG` y `OPEN_SHORT`.
+8. Para `REDUCE`, el EA interpreta `risk_pct` como la fracción de la exposición del símbolo actual a cerrar.
+9. Para `CLOSE`, el EA cierra la exposición completa del símbolo abierto.
+10. `HOLD` y `BLOCK` nunca colocan órdenes. Todavía producen payloads de resultado de ejecución para auditabilidad.
+11. Los payloads de estado pueden producirse incluso cuando el terminal está desconectado o las cotizaciones son obsoletas. Python debe inspeccionar `terminal_status` y la frescura antes de producir decisiones.
+12. El coordinador inicial actual todavía contiene componentes legacy de modo live. El contrato de puente y el conector introducidos aquí son el límite de ejecución live preferido.
 
-## Files
+## Archivos
 
 - `mql5/Experts/XMBridgeEA.mq5`
 - `mql5/Include/bridge_common.mqh`
@@ -25,16 +25,16 @@ This document describes the JSON bridge between the Python decision engine and t
 - `src/decision/decision_contract.py`
 - `src/execution/reconciliation.py`
 
-## Message flow
+## Flujo de mensajes
 
-1. EA writes `outbound/state_<message_id>.json`
-2. Python connector reads and validates the state payload
-3. Python writes `inbound/decision_<message_id>.json`
-4. EA validates the decision, checks terminal health, checks quote freshness, checks stops and contract rules, and executes if permitted
-5. EA writes `outbound/execution_<message_id>.json`
-6. Python reconciliation ingests the execution result and matches it to `decision_id`
+1. El EA escribe `outbound/state_<message_id>.json`
+2. El conector de Python lee y valida el payload de estado
+3. Python escribe `inbound/decision_<message_id>.json`
+4. El EA valida la decisión, verifica el estado del terminal, verifica la frescura de las cotizaciones, verifica las paradas y las reglas del contrato, y ejecuta si está permitido
+5. El EA escribe `outbound/execution_<message_id>.json`
+6. La reconciliación de Python ingiere el resultado de ejecución y lo empareja con `decision_id`
 
-## Inbound state payload example
+## Ejemplo de payload de estado entrante
 
 ```json
 {
@@ -91,7 +91,7 @@ This document describes the JSON bridge between the Python decision engine and t
 }
 ```
 
-## Outbound decision payload example
+## Ejemplo de payload de decisión saliente
 
 ```json
 {
@@ -118,7 +118,7 @@ This document describes the JSON bridge between the Python decision engine and t
 }
 ```
 
-## Execution result payload example
+## Ejemplo de payload de resultado de ejecución
 
 ```json
 {
@@ -141,19 +141,19 @@ This document describes the JSON bridge between the Python decision engine and t
 }
 ```
 
-## Failure behaviors
+## Comportamientos de fallo
 
-- Disconnected terminal: `TERMINAL_DISCONNECTED`
-- Stale decision: `STALE_REJECTED`
-- Stale quote: `REJECTED` with reason indicating stale quote
-- Invalid stops or contract violation: `REJECTED`
-- Invalid fill metadata after broker acceptance: `INVALID_FILL`
-- Duplicate decision ID: `DUPLICATE_IGNORED`
-- Passive actions: `RECEIVED` for `HOLD`, `BLOCKED` for `BLOCK`
+- Terminal desconectado: `TERMINAL_DISCONNECTED`
+- Decisión obsoleta: `STALE_REJECTED`
+- Cotización obsoleta: `REJECTED` con razón indicando cotización obsoleta
+- Paradas inválidas o violación de contrato: `REJECTED`
+- Metadatos de relleno inválidos después de la aceptación del broker: `INVALID_FILL`
+- ID de decisión duplicado: `DUPLICATE_IGNORED`
+- Acciones pasivas: `RECEIVED` para `HOLD`, `BLOCKED` para `BLOCK`
 
-## Operational notes
+## Notas operativas
 
-- Keep the inbound and outbound directories on the same local disk as the MT5 terminal.
-- Do not edit bridge JSON files in place.
-- Use the reconciliation store to resolve retries instead of reusing decision IDs.
-- Review `processed_decisions.log` and `bridge_audit.log` for EA-side audit context.
+- Mantén los directorios de entrada y salida en el mismo disco local que el terminal MT5.
+- No edites archivos JSON del puente en su lugar.
+- Usa el almacén de reconciliación para resolver reintentos en lugar de reutilizar IDs de decisión.
+- Revisa `processed_decisions.log` y `bridge_audit.log` para contexto de auditoría del lado del EA.

@@ -1,42 +1,42 @@
-# OpenClaw Integration (Legacy)
+# Integración de OpenClaw (Legacy)
 
-This document is retained for historical reference only. OpenClaw is no longer a runtime dependency for the MT5 trading bot. The active operator control path is the local internal control layer documented in [local-command-center.md](local-command-center.md).
+Este documento se conserva únicamente como referencia histórica. OpenClaw ya no es una dependencia de runtime para el bot de trading MT5. La ruta de control activa del operador es la capa de control interna local documentada en [local-command-center.md](local-command-center.md).
 
-## Purpose
+## Propósito
 
-OpenClaw is the orchestration and supervision layer for operational workflows around the trading system. It is intentionally separated from trading authority.
+OpenClaw es la capa de orquestación y supervisión para los flujos de trabajo operativos en torno al sistema de trading. Está intencionalmente separado de la autoridad de trading.
 
-## Allowed Responsibilities
+## Responsabilidades Permitidas
 
-- incident summarization
-- news package aggregation
-- dashboard collection
-- task routing for non-critical automation
-- queueing context review requests
-- forwarding alerts to external channels
+- resumen de incidentes
+- agregación de paquetes de noticias
+- recopilación de dashboards
+- enrutamiento de tareas para la automatización no crítica
+- solicitudes de revisión de contexto en cola
+- reenvío de alertas a canales externos
 
-## Prohibited Responsibilities
+## Responsabilidades Prohibidas
 
-- placing or modifying trades
-- bypassing MT5 execution authority
-- changing hard risk limits
-- overriding blocked execution decisions
-- issuing broker-specific commands
+- colocar o modificar operaciones
+- eludir la autoridad de ejecución de MT5
+- cambiar los límites de riesgo rígidos
+- anular decisiones de ejecución bloqueadas
+- emitir comandos específicos del broker
 
-## Components
+## Componentes
 
-| Module | Responsibility |
+| Módulo | Responsabilidad |
 | --- | --- |
-| `src/integrations/openclaw_adapter.py` | Builds typed OpenClaw events and dispatch requests |
-| `src/integrations/openclaw_event_bus.py` | Provides file-backed queue-safe event transport with duplicate protection |
-| `src/integrations/openclaw_task_router.py` | Maps allowed event types to operational queues and blocks prohibited directives |
+| `src/integrations/openclaw_adapter.py` | Construye eventos y solicitudes de despacho tipados de OpenClaw |
+| `src/integrations/openclaw_event_bus.py` | Proporciona transporte de eventos seguro para colas respaldado por archivos con protección de duplicados |
+| `src/integrations/openclaw_task_router.py` | Mapea los tipos de eventos permitidos a colas operativas y bloquea las directivas prohibidas |
 
-For the operator-facing control plane, see `docs/openclaw-command-center.md`.
-For local workspace, repo-root, and heartbeat setup, see `docs/openclaw-setup.md`.
+Para el plano de control orientado al operador, consulta `docs/openclaw-command-center.md`.
+Para la configuración del espacio de trabajo local, raíz del repositorio y latido, consulta `docs/openclaw-setup.md`.
 
-## Event Model
+## Modelo de Eventos
 
-Every OpenClaw event includes:
+Cada evento de OpenClaw incluye:
 
 - `event_id`
 - `correlation_id`
@@ -49,7 +49,7 @@ Every OpenClaw event includes:
 - `bounded_commands`
 - `tags`
 
-Supported event types:
+Tipos de eventos admitidos:
 
 - `INCIDENT_SUMMARY`
 - `NEWS_PACKAGE`
@@ -58,7 +58,7 @@ Supported event types:
 - `CONTEXT_REVIEW_REQUEST`
 - `ALERT_FORWARD`
 
-Supported bounded commands:
+Comandos acotados admitidos:
 
 - `SUMMARIZE_INCIDENT`
 - `AGGREGATE_NEWS`
@@ -67,9 +67,9 @@ Supported bounded commands:
 - `QUEUE_CONTEXT_REVIEW`
 - `FORWARD_ALERT`
 
-## Queue Model
+## Modelo de Cola
 
-The default event bus is file-backed:
+El bus de eventos predeterminado está respaldado por archivos:
 
 ```text
 data/openclaw_queue/
@@ -78,15 +78,15 @@ data/openclaw_queue/
   failed/
 ```
 
-Queue behavior:
+Comportamiento de cola:
 
-- publish creates one immutable JSON payload per event
-- duplicate `event_id` values are rejected safely
-- `ack` moves a message to `acked`
-- `fail` moves a message to `failed`
-- retry increments delivery metadata without changing the bounded command set
+- publicar crea un payload JSON inmutable por evento
+- los valores de `event_id` duplicados se rechazan de forma segura
+- `ack` mueve un mensaje a `acked`
+- `fail` mueve un mensaje a `failed`
+- el reintento incrementa los metadatos de entrega sin cambiar el conjunto de comandos acotados
 
-## Operational Separation
+## Separación Operativa
 
 ```mermaid
 flowchart LR
@@ -101,35 +101,35 @@ flowchart LR
     I["Risk Engine"] -. "No direct override" .-> B
 ```
 
-## Decision Hierarchy
+## Jerarquía de Decisiones
 
-1. Trading decisions are produced locally by strategy, risk, and execution modules.
-2. Monitoring and gate modules may publish operational events.
-3. The OpenClaw router validates event type and bounded commands.
-4. Any event containing trading directives is blocked.
-5. OpenClaw consumers may summarize or route tasks but cannot feed execution commands back into the broker path.
+1. Las decisiones de trading son producidas localmente por los módulos de estrategia, riesgo y ejecución.
+2. Los módulos de monitoreo y puerta pueden publicar eventos operativos.
+3. El enrutador de OpenClaw valida el tipo de evento y los comandos acotados.
+4. Cualquier evento que contenga directivas de trading es bloqueado.
+5. Los consumidores de OpenClaw pueden resumir o enrutar tareas pero no pueden enviar comandos de ejecución de vuelta a la ruta del broker.
 
-## Sample Event Categories
+## Categorías de Eventos de Muestra
 
-- rejected-order incident
-- reconciliation drift package
-- news conflict review request
-- daily dashboard summary
-- failover-mode alert forwarding
+- incidente de orden rechazada
+- paquete de deriva de reconciliación
+- solicitud de revisión de conflicto de noticias
+- resumen del dashboard diario
+- reenvío de alerta de modo de failover
 
-## Deployment Assumptions
+## Suposiciones de Despliegue
 
-- Windows-first deployment with local filesystem access
-- queue directories on the same local disk for safe file moves
-- OpenClaw workers are separate processes from the main trading loop
-- the integration can be disabled without changing trading behavior
+- despliegue con Windows como plataforma principal con acceso al sistema de archivos local
+- directorios de cola en el mismo disco local para movimientos de archivos seguros
+- los trabajadores de OpenClaw son procesos separados del bucle de trading principal
+- la integración puede deshabilitarse sin cambiar el comportamiento del trading
 
-## Audit Expectations
+## Expectativas de Auditoría
 
-OpenClaw-related activity should remain observable through:
+La actividad relacionada con OpenClaw debe permanecer observable a través de:
 
 - `logs/<mode>/audit_events.jsonl`
 - `logs/<mode>/alerts.jsonl`
-- OpenClaw queue files under `data/openclaw_queue/`
+- archivos de cola de OpenClaw bajo `data/openclaw_queue/`
 
-Correlation IDs should be preserved from originating event to downstream incident summary.
+Los IDs de correlación deben preservarse desde el evento de origen hasta el resumen de incidente aguas abajo.

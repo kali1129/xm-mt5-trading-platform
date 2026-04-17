@@ -1,88 +1,88 @@
-# Monitoring And Audit Layer
+# Capa de Monitoreo y Auditoría
 
-## Purpose
+## Propósito
 
-This layer provides operational visibility, conservative alerting, and compliance-style audit trails for the MT5 trading bot ecosystem. It is designed to observe the system, not to bypass execution authority or hard risk controls.
+Esta capa proporciona visibilidad operativa, alertas conservadoras y rastros de auditoría estilo cumplimiento para el ecosistema del bot de trading MT5. Está diseñada para observar el sistema, no para eludir la autoridad de ejecución o los controles de riesgo rígidos.
 
-## Implemented Components
+## Componentes Implementados
 
 - `src/monitoring/healthcheck.py`
-  - MT5 terminal, account, market-data, reconciliation, and runtime-mode health checks.
+  - Comprobaciones de salud del terminal MT5, cuenta, datos de mercado, reconciliación y modo de runtime.
 - `src/monitoring/alerts.py`
-  - Structured alerts, anomaly counters, and incident-report generation.
+  - Alertas estructuradas, contadores de anomalías y generación de informes de incidentes.
 - `src/monitoring/performance_tracker.py`
-  - In-memory counters for signals, blocked trades, executions, news-gate blocks, and failover events.
+  - Contadores en memoria para señales, operaciones bloqueadas, ejecuciones, bloqueos de puerta de noticias y eventos de failover.
 - `src/monitoring/dashboards.py`
-  - JSON and text dashboard snapshots for operator review.
+  - Instantáneas de dashboard en JSON y texto para revisión del operador.
 - `src/monitoring/audit_logger.py`
-  - Append-only audit logging with rolling daily summaries.
+  - Registro de auditoría de solo adición con resúmenes diarios continuos.
 - `src/monitoring/news_audit_log.py`
-  - Dedicated append-only audit log and summaries for news-gate decisions.
+  - Registro de auditoría de solo adición dedicado y resúmenes para decisiones de la puerta de noticias.
 
-## Monitored Areas
+## Áreas Monitoreadas
 
-- MT5 terminal health
-- account connectivity
-- stale data detection
-- spread anomalies
-- rejected orders
-- failover mode activation
-- daily risk breaches
-- news gate blocks
-- drift between internal and broker state
-- paper/live/demo/backtest mode status
+- salud del terminal MT5
+- conectividad de cuenta
+- detección de datos obsoletos
+- anomalías de spread
+- órdenes rechazadas
+- activación del modo de failover
+- brechas de riesgo diarias
+- bloqueos de puerta de noticias
+- deriva entre estado interno y del broker
+- estado del modo paper/live/demo/backtest
 
-## Audit Coverage
+## Cobertura de Auditoría
 
-The audit logger now supports explicit records for:
+El registrador de auditoría ahora admite registros explícitos para:
 
-- every signal
-- every risk decision
-- every blocked trade
-- every execution attempt
-- every execution outcome
-- every LLM context decision
-- every failover event
-- every configuration load
-- every manual override when used
+- cada señal
+- cada decisión de riesgo
+- cada operación bloqueada
+- cada intento de ejecución
+- cada resultado de ejecución
+- cada decisión de contexto LLM
+- cada evento de failover
+- cada carga de configuración
+- cada anulación manual cuando se usa
 
-The runtime path wires the logger into settings load, coordinator signal/risk flow, execution attempts, execution outcomes, and heartbeats.
+La ruta de runtime conecta el registrador en la carga de configuración, el flujo de señal/riesgo del coordinador, los intentos de ejecución, los resultados de ejecución y los latidos.
 
-## Outputs
+## Salidas
 
-### JSON logs
+### Registros JSON
 
 - `logs/audit_events.jsonl`
 - `logs/news_gate_audit.jsonl`
 - `logs/alerts.jsonl`
 
-### Human-readable summaries
+### Resúmenes legibles por humanos
 
 - `logs/daily_summaries/audit-summary-YYYY-MM-DD.txt`
 - `logs/daily_summaries/news-audit-summary-YYYY-MM-DD.txt`
-- dashboard text snapshots
-- incident report text files
+- instantáneas de texto del dashboard
+- archivos de texto de informes de incidentes
 
-### Structured summaries
+### Resúmenes estructurados
 
-- dashboard JSON snapshots
-- audit daily summary JSON
-- news daily summary JSON
-- structured incident report JSON
+- instantáneas JSON del dashboard
+- JSON de resumen diario de auditoría
+- JSON de resumen diario de noticias
+- JSON de informe de incidente estructurado
 
-## Daily Summaries
+## Resúmenes Diarios
 
-The audit logger and news audit logger can build rolling daily summaries that include:
+El registrador de auditoría y el registrador de auditoría de noticias pueden construir resúmenes diarios continuos que incluyen:
 
-- total events
-- counts by event type
-- counts by severity
-- anomaly counters
-- counts by news decision gate
+- total de eventos
+- recuentos por tipo de evento
+- recuentos por severidad
+- contadores de anomalías
+- recuentos por puerta de decisión de noticias
 
-## Alerts
+## Alertas
 
-The alert manager emits bounded operational alerts only. Examples:
+El gestor de alertas emite solo alertas operativas acotadas. Ejemplos:
 
 - `SPREAD_ANOMALY`
 - `REJECTED_ORDER`
@@ -90,33 +90,33 @@ The alert manager emits bounded operational alerts only. Examples:
 - `DAILY_RISK_BREACH`
 - `NEWS_GATE_BLOCK`
 - `RECONCILIATION_DRIFT`
-- health-derived alerts such as `HEALTH_MT5_TERMINAL`
+- alertas derivadas de salud como `HEALTH_MT5_TERMINAL`
 
-Alerts can be combined into structured incident reports for operator review.
+Las alertas pueden combinarse en informes de incidentes estructurados para revisión del operador.
 
-## Dashboard Snapshots
+## Instantáneas de Dashboard
 
-Dashboard snapshots combine:
+Las instantáneas de dashboard combinan:
 
-- current health snapshot
-- performance counters
-- recent alerts
-- anomaly counters
-- optional daily summaries
+- instantánea de salud actual
+- contadores de rendimiento
+- alertas recientes
+- contadores de anomalías
+- resúmenes diarios opcionales
 
-These snapshots are intended for dashboards, operator consoles, or local control views.
+Estas instantáneas están destinadas a dashboards, consolas del operador o vistas de control local.
 
-## Deployment Assumptions
+## Suposiciones de Despliegue
 
-- Windows-first deployment
-- local filesystem available for JSONL logs and summaries
-- SQLite remains the source of truth for append-only operational event storage already used by the bot
-- JSONL monitoring logs complement, rather than replace, existing SQLite audit storage
+- despliegue con Windows como plataforma principal
+- sistema de archivos local disponible para registros JSONL y resúmenes
+- SQLite sigue siendo la fuente de verdad para el almacenamiento de eventos operativos de solo adición ya utilizado por el bot
+- los registros de monitoreo JSONL complementan, en lugar de reemplazar, el almacenamiento de auditoría SQLite existente
 
-## Safe Behavior
+## Comportamiento Seguro
 
-- monitoring never places trades
-- alerts do not override execution
-- health checks do not widen risk permissions
-- dashboards are read-only outputs
-- audit logs are append-only and deterministic
+- el monitoreo nunca coloca operaciones
+- las alertas no anulan la ejecución
+- las comprobaciones de salud no amplían los permisos de riesgo
+- los dashboards son salidas de solo lectura
+- los registros de auditoría son de solo adición y deterministas

@@ -1,11 +1,11 @@
-# OpenClaw Setup (Legacy)
+# Configuración de OpenClaw (Legacy)
 
-OpenClaw is no longer required at runtime for this repository. This note is retained only for legacy reference.
+OpenClaw ya no es requerido en runtime para este repositorio. Esta nota se conserva únicamente como referencia legacy.
 
-If you are removing OpenClaw from local operations, follow:
+Si estás eliminando OpenClaw de las operaciones locales, sigue:
 
 - [local-command-center.md](local-command-center.md)
 - [telegram-command-center.md](telegram-command-center.md)
 - [openclaw-decoupling-inventory.md](openclaw-decoupling-inventory.md)
 
-If you still keep OpenClaw for non-runtime workflows, treat it as optional external tooling only. It must not be relied on for local command routing, startup health, or control-plane availability.
+Si todavía mantienes OpenClaw para flujos de trabajo que no son de runtime, trátalo únicamente como herramienta externa opcional. No debe dependerse de él para el enrutamiento de comandos local, la salud de arranque ni la disponibilidad del plano de control.

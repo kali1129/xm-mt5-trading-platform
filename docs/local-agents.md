@@ -1,26 +1,26 @@
-# Local Analysis Agents
+# Agentes de Análisis Locales
 
-## Purpose
+## Propósito
 
-This repository includes local bounded analysis agents that behave like convenient Windows launchers without creating multiple Codex logins, accounts, or authentication sessions.
+Este repositorio incluye agentes de análisis acotados locales que se comportan como lanzadores cómodos de Windows sin crear múltiples inicios de sesión, cuentas o sesiones de autenticación de Codex.
 
-These agents:
+Estos agentes:
 
-- run local analysis profiles only
-- exchange structured outputs locally through state files and an append-only event bus
-- remain bounded to `ALLOW`, `BLOCK`, `REDUCE_RISK`, or `REVIEW`
-- do not place trades directly
-- do not bypass the pre-trade gate, risk engine, or execution service
+- ejecutan solo perfiles de análisis locales
+- intercambian salidas estructuradas localmente a través de archivos de estado y un bus de eventos de solo adición
+- permanecen acotados a `ALLOW`, `BLOCK`, `REDUCE_RISK` o `REVIEW`
+- no colocan operaciones directamente
+- no eluden la puerta pre-trade, el motor de riesgo ni el servicio de ejecución
 
-The live-demo path remains unchanged: MT5 plus Python risk controls remain the only execution authority on the DEMO terminal.
+La ruta live-demo permanece sin cambios: MT5 más los controles de riesgo de Python siguen siendo la única autoridad de ejecución en el terminal DEMO.
 
-## Launcher Folder
+## Carpeta de Lanzadores
 
-Windows launchers are stored in:
+Los lanzadores de Windows se almacenan en:
 
 - [`.codex-agents`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents)
 
-Available launchers:
+Lanzadores disponibles:
 
 - [`Local Analysis Agent 01 - market_watch.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agent%2001%20-%20market_watch.cmd)
 - [`Local Analysis Agent 02 - news_scan.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agent%2002%20-%20news_scan.cmd)
@@ -36,21 +36,21 @@ Available launchers:
 - [`Local Analysis Agents - stop_all.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agents%20-%20stop_all.cmd)
 - [`Local Analysis Agents - status.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agents%20-%20status.cmd)
 
-All launchers are distinct from the legacy OpenClaw launcher names and require no extra Codex login flow.
+Todos los lanzadores son distintos de los nombres de lanzadores legacy de OpenClaw y no requieren ningún flujo adicional de inicio de sesión de Codex.
 
-## What Each Launcher Does
+## Lo Que Hace Cada Lanzador
 
-Each launcher:
+Cada lanzador:
 
-- activates the repo venv
-- sets `PYTHONPATH` to the repo `src` tree
-- uses the same single local integration path already validated in this repository
-- starts one bounded agent in the background through [agent_coordinator.py](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/src/analysis/agent_coordinator.py)
-- writes per-agent stdout and stderr logs
+- activa el venv del repositorio
+- establece `PYTHONPATH` en el árbol `src` del repositorio
+- usa la misma ruta de integración local única ya validada en este repositorio
+- inicia un agente acotado en segundo plano mediante [agent_coordinator.py](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/src/analysis/agent_coordinator.py)
+- escribe registros de stdout y stderr por agente
 
-The default mode is `live`. You can override it by setting `XM_LOCAL_AGENT_MODE` before launching or by passing the mode as the first argument when starting from a shell.
+El modo predeterminado es `live`. Puedes anularlo configurando `XM_LOCAL_AGENT_MODE` antes del lanzamiento o pasando el modo como primer argumento al iniciar desde un shell.
 
-Examples:
+Ejemplos:
 
 ```powershell
 cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
@@ -60,20 +60,20 @@ cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
 .\.codex-agents\Local Analysis Agents - stop_all.cmd
 ```
 
-## Structured Outputs
+## Salidas Estructuradas
 
-Agents write structured outputs only. Allowed result classes remain:
+Los agentes escriben solo salidas estructuradas. Las clases de resultado permitidas son:
 
 - `ALLOW`
 - `BLOCK`
 - `REDUCE_RISK`
 - `REVIEW`
 
-Agents can run independently or as a coordinated chain. The pre-trade gate still runs the authoritative bounded chain inside the normal runtime; local agents are an internal observability and pre-analysis surface, not a second trading authority.
+Los agentes pueden ejecutarse de forma independiente o como una cadena coordinada. La puerta pre-trade todavía ejecuta la cadena acotada autoritativa dentro del runtime normal; los agentes locales son una superficie de observabilidad y pre-análisis interno, no una segunda autoridad de trading.
 
-## Timing Window Fields
+## Campos de Ventana de Tiempo
 
-Each profile can carry bounded timing guidance:
+Cada perfil puede llevar guía de tiempo acotada:
 
 - `min_holding_minutes`
 - `max_holding_minutes`
@@ -82,53 +82,53 @@ Each profile can carry bounded timing guidance:
 - `session_end_exit_enabled`
 - `volatility_exit_enabled`
 
-These values are advisory context only. Final holding and exit behavior still remains subject to the pre-trade gate, risk engine, and execution service.
+Estos valores son solo contexto consultivo. El comportamiento final de mantenimiento y salida sigue sujeto a la puerta pre-trade, el motor de riesgo y el servicio de ejecución.
 
-## Runtime Files
+## Archivos de Runtime
 
-State, events, and logs are written locally:
+El estado, los eventos y los registros se escriben localmente:
 
-- state snapshots: [`data/analysis_agents/state`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/data/analysis_agents/state)
-- stop flags: [`data/analysis_agents/control`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/data/analysis_agents/control)
-- event bus: [`agent_events.jsonl`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/data/analysis_agents/agent_events.jsonl)
-- audit log: [`local_agents_audit.jsonl`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/logs/control_center/local_agents_audit.jsonl)
-- per-agent stdout/stderr logs: [`logs/control_center/local_agents`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/logs/control_center/local_agents)
+- instantáneas de estado: [`data/analysis_agents/state`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/data/analysis_agents/state)
+- indicadores de parada: [`data/analysis_agents/control`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/data/analysis_agents/control)
+- bus de eventos: [`agent_events.jsonl`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/data/analysis_agents/agent_events.jsonl)
+- registro de auditoría: [`local_agents_audit.jsonl`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/logs/control_center/local_agents_audit.jsonl)
+- registros de stdout/stderr por agente: [`logs/control_center/local_agents`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/logs/control_center/local_agents)
 
-Stale or missing outputs degrade safely:
+Las salidas obsoletas o faltantes se degradan de forma segura:
 
-- stale agents are marked `STALE`
-- missing state is treated as inactive, not as implicit approval
-- the live runtime does not treat missing local-agent state as permission to trade
+- los agentes obsoletos se marcan como `STALE`
+- el estado faltante se trata como inactivo, no como aprobación implícita
+- el runtime live no trata el estado faltante del agente local como permiso para operar
 
-## Operator Visibility
+## Visibilidad del Operador
 
-Agent visibility is exposed through:
+La visibilidad del agente se expone a través de:
 
-- local control `/status`
-- Telegram status output
+- control local `/status`
+- salida de estado de Telegram
 
-Both surfaces now show:
+Ambas superficies ahora muestran:
 
-- latest analysis-chain decision
-- timing-window summary when available
-- how many local agents are active
-- a short preview of active agent gates
+- última decisión de la cadena de análisis
+- resumen de la ventana de tiempo cuando está disponible
+- cuántos agentes locales están activos
+- una vista previa corta de las puertas de los agentes activos
 
-## Exact Operator Steps
+## Pasos Exactos del Operador
 
-1. Keep the DEMO MT5 terminal active on account `309780622`.
-2. Double-click one launcher in [`.codex-agents`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents) to start a single bounded analysis agent, or run [`Local Analysis Agents - start_all.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agents%20-%20start_all.cmd) to start the full set.
-3. Check [`Local Analysis Agents - status.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agents%20-%20status.cmd) to see which agents are active.
-4. Review the local control or Telegram `/status` output for the latest bounded analysis summary.
-5. Stop them with [`Local Analysis Agents - stop_all.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agents%20-%20stop_all.cmd) when you are done.
+1. Mantén el terminal DEMO MT5 activo en la cuenta `309780622`.
+2. Haz doble clic en un lanzador en [`.codex-agents`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents) para iniciar un único agente de análisis acotado, o ejecuta [`Local Analysis Agents - start_all.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agents%20-%20start_all.cmd) para iniciar el conjunto completo.
+3. Consulta [`Local Analysis Agents - status.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agents%20-%20status.cmd) para ver qué agentes están activos.
+4. Revisa la salida de control local o Telegram `/status` para el último resumen de análisis acotado.
+5. Deténlos con [`Local Analysis Agents - stop_all.cmd`](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.codex-agents/Local%20Analysis%20Agents%20-%20stop_all.cmd) cuando hayas terminado.
 
-## Chain Execution
+## Ejecución de Cadena
 
-If you want a one-off coordinated chain run from the shell:
+Si quieres una ejecución de cadena coordinada puntual desde el shell:
 
 ```powershell
 cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
 .\.venv\Scripts\python.exe -m analysis.agent_coordinator --mode live --config-dir .\config --env-file .\.env run-chain --chain default
 ```
 
-This produces one structured chain result and writes it to the local event bus and audit log.
+Esto produce un resultado de cadena estructurado y lo escribe en el bus de eventos local y el registro de auditoría.

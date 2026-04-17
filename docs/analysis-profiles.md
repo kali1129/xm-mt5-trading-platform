@@ -1,41 +1,41 @@
-# Analysis Profiles
+# Perfiles de Análisis
 
-## Purpose
+## Propósito
 
-Local analysis profiles provide bounded pre-trade context without creating any new execution authority.
+Los perfiles de análisis locales proporcionan contexto pre-trade acotado sin crear ninguna nueva autoridad de ejecución.
 
-They are designed to:
+Están diseñados para:
 
-- run inside the existing Python runtime
-- produce structured outputs only
-- support one bounded integration path
-- remain deterministic and auditable
-- never place trades directly
-- never override hard risk controls
+- ejecutarse dentro del runtime de Python existente
+- producir solo salidas estructuradas
+- admitir una ruta de integración acotada
+- permanecer deterministas y auditables
+- nunca colocar operaciones directamente
+- nunca anular los controles de riesgo rígidos
 
-Allowed outputs for every profile and chain:
+Salidas permitidas para cada perfil y cadena:
 
 - `ALLOW`
 - `BLOCK`
 - `REDUCE_RISK`
 - `REVIEW`
 
-## Runtime Position
+## Posición en Runtime
 
-The active runtime path is:
+La ruta de runtime activa es:
 
-1. market data and news collection
-2. bounded pre-trade gate
-3. local analysis profile chain
-4. optional bounded Codex context review
-5. hard risk engine
-6. execution service
+1. datos de mercado y recopilación de noticias
+2. puerta pre-trade acotada
+3. cadena de perfiles de análisis locales
+4. revisión de contexto de Codex acotada opcional
+5. motor de riesgo rígido
+6. servicio de ejecución
 
-Profiles only affect step 3. They can make the gate stricter, but they cannot relax a stricter upstream decision.
+Los perfiles solo afectan al paso 3. Pueden hacer la puerta más estricta, pero no pueden relajar una decisión más estricta de aguas arriba.
 
-## Local Profiles
+## Perfiles Locales
 
-Configured in [analysis-profiles.yaml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/config/analysis-profiles.yaml):
+Configurados en [analysis-profiles.yaml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/config/analysis-profiles.yaml):
 
 - `market_watch`
 - `news_scan`
@@ -48,35 +48,35 @@ Configured in [analysis-profiles.yaml](C:/Users/<username>/bugbounty/xm-mt5-trad
 - `risk_review`
 - `session_watch`
 
-## Execution Model
+## Modelo de Ejecución
 
-Each profile has:
+Cada perfil tiene:
 
 - `required_inputs`
 - `timeout_seconds`
 - `missing_input_gate`
 - `timeout_gate`
 - `error_gate`
-- deterministic rule parameters
+- parámetros de reglas deterministas
 
-Profiles can run:
+Los perfiles pueden ejecutarse:
 
-- independently via `ProfileRunner.run_profile(...)`
-- as a chain via `ProfileRunner.run_chain(...)`
-- in the default pre-trade chain via `ProfileRunner.run_default_chain(...)`
+- de forma independiente mediante `ProfileRunner.run_profile(...)`
+- como cadena mediante `ProfileRunner.run_chain(...)`
+- en la cadena pre-trade predeterminada mediante `ProfileRunner.run_default_chain(...)`
 
-## Fallback Behavior
+## Comportamiento de Respaldo
 
-If a profile cannot run normally, it does not fail open silently.
+Si un perfil no puede ejecutarse normalmente, no falla de forma silenciosa.
 
-Supported degraded paths:
+Rutas degradadas admitidas:
 
-- missing inputs -> configured `missing_input_gate`
-- timeout -> configured `timeout_gate`
-- internal error -> configured `error_gate`
-- disabled profile -> configured `skip_gate`
+- entradas faltantes -> `missing_input_gate` configurado
+- tiempo de espera -> `timeout_gate` configurado
+- error interno -> `error_gate` configurado
+- perfil deshabilitado -> `skip_gate` configurado
 
-Each degraded result is emitted as a structured profile result with:
+Cada resultado degradado se emite como un resultado de perfil estructurado con:
 
 - `execution_status`
 - `used_fallback`
@@ -84,21 +84,21 @@ Each degraded result is emitted as a structured profile result with:
 - `summary`
 - `reasons`
 
-## Integration With Pre-Trade Gate
+## Integración con la Puerta Pre-Trade
 
-The pre-trade gate now loads [analysis-profiles.yaml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/config/analysis-profiles.yaml) automatically when [news.yaml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/config/news.yaml) is used through the normal runtime path.
+La puerta pre-trade ahora carga [analysis-profiles.yaml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/config/analysis-profiles.yaml) automáticamente cuando [news.yaml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/config/news.yaml) se usa a través de la ruta de runtime normal.
 
-The coordinator passes bounded local context into the gate, including:
+El coordinador pasa contexto local acotado a la puerta, incluyendo:
 
-- market spread and quote age
-- session pass/fail state
-- reconciliation backlog counts
-- reduced-risk mode context
-- terminal connectivity hints
+- spread de mercado y antigüedad de cotización
+- estado de aprobación/rechazo de sesión
+- recuentos de cartera de reconciliación
+- contexto del modo de riesgo reducido
+- sugerencias de conectividad del terminal
 
-The resulting chain summary is attached to the bounded gate decision and written into the news audit payload.
+El resumen de la cadena resultante se adjunta a la decisión de la puerta acotada y se escribe en el payload de auditoría de noticias.
 
-## Example Structured Result
+## Ejemplo de Resultado Estructurado
 
 ```json
 {
@@ -124,7 +124,7 @@ The resulting chain summary is attached to the bounded gate decision and written
 }
 ```
 
-## Example Direct Use
+## Ejemplo de Uso Directo
 
 ```python
 from datetime import datetime, UTC
@@ -150,9 +150,9 @@ result = runner.run_default_chain(context=context)
 print(result.to_dict())
 ```
 
-## Operator Notes
+## Notas del Operador
 
-- Profiles are local and deterministic; they do not require multiple Codex sessions.
-- Profiles are safe to keep enabled in demo mode because degraded execution is explicit.
-- If `analysis-profiles.yaml` is missing, the chain is disabled safely and the pre-trade gate still runs.
-- Hard risk controls remain authoritative even when a profile returns `ALLOW`.
+- Los perfiles son locales y deterministas; no requieren múltiples sesiones de Codex.
+- Los perfiles son seguros para mantener habilitados en modo demo porque la ejecución degradada es explícita.
+- Si `analysis-profiles.yaml` falta, la cadena se deshabilita de forma segura y la puerta pre-trade sigue ejecutándose.
+- Los controles de riesgo rígidos siguen siendo autoritativos incluso cuando un perfil devuelve `ALLOW`.

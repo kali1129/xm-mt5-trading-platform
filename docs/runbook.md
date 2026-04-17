@@ -1,23 +1,23 @@
-# Operations Runbook
+# Runbook de Operaciones
 
-## Purpose
+## Propósito
 
-This runbook describes how to start, observe, and troubleshoot the MT5/XM trading bot safely.
+Este runbook describe cómo iniciar, observar y solucionar problemas del bot de trading MT5/XM de forma segura.
 
-## Daily Operator Sequence
+## Secuencia Diaria del Operador
 
-1. confirm the intended runtime mode
-2. verify `.env` and YAML changes were reviewed
-3. run startup self-check
-4. review prior daily summaries and alerts
-5. start the selected runtime
-6. monitor health, alerts, and audit outputs
-7. confirm today's daily PnL target and loss limit before leaving the session supervised
-8. confirm `current_mode`, `requested_mode`, and `real_mode_locked` before any supervised start
+1. confirmar el modo de runtime previsto
+2. verificar que se revisaron los cambios de `.env` y YAML
+3. ejecutar la autoverificación de arranque
+4. revisar los resúmenes diarios y alertas anteriores
+5. iniciar el runtime seleccionado
+6. monitorear la salud, alertas y salidas de auditoría
+7. confirmar el objetivo de PnL diario de hoy y el límite de pérdida antes de dejar la sesión supervisada
+8. confirmar `current_mode`, `requested_mode` y `real_mode_locked` antes de cualquier inicio supervisado
 
-## Pre-Start Checks
+## Comprobaciones Pre-Inicio
 
-Run:
+Ejecuta:
 
 ```powershell
 .\scripts\run_self_check.ps1 --mode demo
@@ -25,73 +25,73 @@ Run:
 .\scripts\run_self_check.ps1 --mode live
 ```
 
-Expected checks:
+Comprobaciones esperadas:
 
-- configuration validation
-- runtime directories
-- SQLite writability
-- MT5 connectivity
-- Telegram notification status
-- Telegram control status
-- Codex availability
-- Codex auth status / auth mode / limit status
-- news collector status
-- failover mode
-- reconciliation health
-- local control health
-- duplicate runtime process detection
+- validación de configuración
+- directorios de runtime
+- capacidad de escritura en SQLite
+- conectividad MT5
+- estado de notificación de Telegram
+- estado de control de Telegram
+- disponibilidad de Codex
+- estado de autenticación de Codex / modo de autenticación / estado de límite
+- estado del colector de noticias
+- modo de failover
+- salud de reconciliación
+- salud del control local
+- detección de procesos de runtime duplicados
 
-Telegram operator notes:
+Notas del operador de Telegram:
 
-- runtime notifications are governed and throttled
-- `NORMAL` is the default operator mode
-- only one runtime/coordinator publishes Telegram notifications at a time by default
-- repeated identical failover and blocked-trade alerts are suppressed into counters
-- `live` gets periodic digests in `NORMAL`; `demo` and `paper` summaries stay suppressed unless `VERBOSE` is enabled
-- digest summaries replace per-cycle status spam
-- Telegram command control now uses a persistent bottom keyboard
-- `/start`, `/menu`, `/help`, `Menu principal`, and common greetings restore the keyboard
-- the main keyboard only shows top-level sections; each section opens its own submenu
-- `Back` safely exits an input flow and returns to the previous safe submenu
-- main-menu buttons interrupt pending text-entry flows safely, so `Estado`, `Cuenta`, or `Symbols hoy` always win over an unfinished `Set symbols` / `Set meta USD` / `Set loss USD` prompt
-- normal command replies restore the menu without posting a second fragile panel message
-- the default operator view is now `SIMPLE`, with short emoji-based cards and notifications
-- use `Ver detalle tecnico`, `/detalle`, or `/debug` for the full technical drill-down
-- `Modo simple`, `Modo normal`, and `Modo verbose` change only the presentation layer; they do not change risk controls or notification throttling
-- Telegram command suggestions use `/estado`, `/cuenta`, `/riesgo`, `/activos`, `/ultimas_operaciones`, `/codex`, plus underscore forms such as `/show_current_mode`; the runtime still accepts the older hyphen aliases manually
-- Codex auth alerts are state-change only
-- Telegram exposes `Show Codex status` and `Show Codex login help`
-- the operator can set today's daily profit target and daily loss limit in USD from Telegram or local control
-- hitting either daily threshold stops new entries automatically for the rest of the trading day
-- if `daily_stop_close_only_mode=true`, the runtime may continue bounded management of already-open positions
-- the stop resets automatically on the next trading day
-- the bounded opportunity layer now scans a configurable market universe and picks one `primary_focus_symbol` plus a small secondary watchlist
-- the bot can rotate focus when another allowed symbol becomes materially better, but only after hysteresis and cooldown checks
-- the AI decision layer may recommend `ALLOW`, `BLOCK`, `REDUCE_RISK`, `REVIEW`, `SELECT_SYMBOL`, `ROTATE_SYMBOL`, `CANCEL_ENTRY`, or `HOLD_OFF`, but execution still depends on pretrade/news, risk, execution, and reconciliation authority
-- the operator can switch `PAPER` and `DEMO` directly from Telegram with confirmation
-- `REAL` remains visible but locked unless the configured local unlock file or env gate is present
-- mode changes are auditable and persisted in the local control state directory
+- las notificaciones de runtime están gobernadas y limitadas
+- `NORMAL` es el modo de operador predeterminado
+- solo un runtime/coordinador publica notificaciones de Telegram a la vez de forma predeterminada
+- las alertas de failover y operaciones bloqueadas idénticas y repetidas se suprimen en contadores
+- `live` recibe digestos periódicos en `NORMAL`; los resúmenes de `demo` y `paper` permanecen suprimidos a menos que `VERBOSE` esté habilitado
+- los resúmenes de digesto reemplazan el spam de estado por ciclo
+- el control de comandos de Telegram ahora usa un teclado inferior persistente
+- `/start`, `/menu`, `/help`, `Menu principal` y saludos comunes restauran el teclado
+- el teclado principal solo muestra las secciones de nivel superior; cada sección abre su propio submenú
+- `Back` sale de forma segura de un flujo de entrada y regresa al submenú seguro anterior
+- los botones del menú principal interrumpen de forma segura los flujos de entrada de texto pendientes, por lo que `Estado`, `Cuenta` o `Symbols hoy` siempre ganan sobre un prompt de `Set symbols` / `Set meta USD` / `Set loss USD` sin terminar
+- las respuestas de comandos normales restauran el menú sin publicar un segundo mensaje de panel frágil
+- la vista predeterminada del operador es ahora `SIMPLE`, con tarjetas cortas basadas en emojis y notificaciones
+- usa `Ver detalle tecnico`, `/detalle` o `/debug` para el desglose técnico completo
+- `Modo simple`, `Modo normal` y `Modo verbose` solo cambian la capa de presentación; no cambian los controles de riesgo ni la limitación de notificaciones
+- las sugerencias de comandos de Telegram usan `/estado`, `/cuenta`, `/riesgo`, `/activos`, `/ultimas_operaciones`, `/codex`, más formas con guion bajo como `/show_current_mode`; el runtime todavía acepta los alias con guion más antiguos manualmente
+- las alertas de autenticación de Codex son solo de cambio de estado
+- Telegram expone `Show Codex status` y `Show Codex login help`
+- el operador puede establecer el objetivo de beneficio diario de hoy y el límite de pérdida diaria en USD desde Telegram o el control local
+- alcanzar cualquiera de los umbrales diarios detiene las nuevas entradas automáticamente por el resto del día de trading
+- si `daily_stop_close_only_mode=true`, el runtime puede continuar la gestión acotada de posiciones ya abiertas
+- el stop se restablece automáticamente al siguiente día de trading
+- la capa de oportunidad acotada ahora escanea un universo de mercado configurable y elige un `primary_focus_symbol` más una pequeña lista de seguimiento secundaria
+- el bot puede rotar el enfoque cuando otro símbolo permitido se vuelve materialmente mejor, pero solo después de comprobaciones de histéresis y enfriamiento
+- la capa de decisión de IA puede recomendar `ALLOW`, `BLOCK`, `REDUCE_RISK`, `REVIEW`, `SELECT_SYMBOL`, `ROTATE_SYMBOL`, `CANCEL_ENTRY` o `HOLD_OFF`, pero la ejecución todavía depende de la autoridad de pretrade/noticias, riesgo, ejecución y reconciliación
+- el operador puede cambiar `PAPER` y `DEMO` directamente desde Telegram con confirmación
+- `REAL` permanece visible pero bloqueado a menos que el archivo de desbloqueo local configurado o la puerta de entorno estén presentes
+- los cambios de modo son auditables y se persisten en el directorio de estado del control local
 
-Codex login helpers on this workstation:
+Ayudantes de inicio de sesión de Codex en esta estación de trabajo:
 
 - `C:\Users\<your-username>\bugbounty\Codex Manual Login.cmd`
 - `C:\Users\<your-username>\bugbounty\Codex Switch Account.cmd`
 - `C:\Users\<your-username>\bugbounty\Codex Login Status.cmd`
 
-They target the single global Codex home at `C:\Users\<your-username>\.codex` and do not create extra slots.
+Apuntan al directorio de inicio global único de Codex en `C:\Users\<your-username>\.codex` y no crean espacios adicionales.
 
-Codex recovery flow from Telegram:
+Flujo de recuperación de Codex desde Telegram:
 
-1. Use `Codex status` to view `codex_auth_status`, `codex_limit_status`, and the latest error.
-2. Use `Codex ayuda` to see the exact launcher names and absolute paths.
-3. Follow the recommended launcher:
-   - `Codex Manual Login.cmd` for `LOGGED_OUT`
-   - `Codex Switch Account.cmd` for `AUTH_INVALID`
-   - `Codex Login Status.cmd` for `RATE_LIMITED`
-   - `Codex Switch Account.cmd` for `USAGE_EXHAUSTED` only if another authorized account is available
-4. Wait for the next state-change alert or refresh `Codex status`.
+1. Usa `Codex status` para ver `codex_auth_status`, `codex_limit_status` y el último error.
+2. Usa `Codex ayuda` para ver los nombres exactos del lanzador y las rutas absolutas.
+3. Sigue el lanzador recomendado:
+   - `Codex Manual Login.cmd` para `LOGGED_OUT`
+   - `Codex Switch Account.cmd` para `AUTH_INVALID`
+   - `Codex Login Status.cmd` para `RATE_LIMITED`
+   - `Codex Switch Account.cmd` para `USAGE_EXHAUSTED` solo si otra cuenta autorizada está disponible
+4. Espera la próxima alerta de cambio de estado o actualiza `Codex status`.
 
-Persistent Telegram main menu:
+Menú principal persistente de Telegram:
 
 - `Operacion`
 - `Estado y cuenta`
@@ -101,7 +101,7 @@ Persistent Telegram main menu:
 - `Menu principal`
 - `Back`
 
-Submenus:
+Submenús:
 
 - `Operacion`
   - `Iniciar bot`
@@ -148,148 +148,148 @@ Submenus:
   - `Modo normal`
   - `Modo verbose`
 
-State wording used across `Estado`, `Cuenta`, `Riesgo hoy`, `Stop diario`, and `Modo actual`:
+Vocabulario de estado usado en `Estado`, `Cuenta`, `Riesgo hoy`, `Stop diario` y `Modo actual`:
 
-- `Politica stop diaria`: whether the daily stop rules are armed for the day
-- `Estado stop diario`: `DISABLED`, `ARMED`, or `TRIGGERED`
-- `Stop diario disparado`: whether a target or loss stop already fired today
-- `Trading habilitado hoy`: operator policy toggle for the day
-- `Nuevas entradas`: whether the runtime may open new positions right now
-- `Close-only tras stop`: whether the runtime is configured to manage open positions after a daily stop
-- `Close-only activo`: whether the runtime is currently restricted to bounded open-position management
-- `Monitoreo seguro`: whether the runtime is observation-only because active blockers still prevent new entries
+- `Politica stop diaria`: si las reglas de stop diario están armadas para el día
+- `Estado stop diario`: `DISABLED`, `ARMED` o `TRIGGERED`
+- `Stop diario disparado`: si un stop de objetivo o pérdida ya se activó hoy
+- `Trading habilitado hoy`: palanca de política del operador para el día
+- `Nuevas entradas`: si el runtime puede abrir nuevas posiciones ahora mismo
+- `Close-only tras stop`: si el runtime está configurado para gestionar posiciones abiertas después de un stop diario
+- `Close-only activo`: si el runtime está actualmente restringido a la gestión acotada de posiciones abiertas
+- `Monitoreo seguro`: si el runtime es solo de observación porque los bloqueadores activos todavía impiden nuevas entradas
 
-Operator dashboard cards now available from Telegram and local control:
+Tarjetas del dashboard del operador ahora disponibles desde Telegram y el control local:
 
 - `Cuenta`
-  - broker balance
-  - broker equity
-  - broker free margin
-  - optional strategy capital
-  - current mode
-  - active symbols
-  - open positions count
-  - trading enabled today
-  - whether new entries are allowed now
-  - whether close-only is active now
-  - monitoring-only state
-  - operational blocker
-  - contextual blocker
+  - saldo del broker
+  - patrimonio del broker
+  - margen libre del broker
+  - capital de estrategia opcional
+  - modo actual
+  - símbolos activos
+  - recuento de posiciones abiertas
+  - trading habilitado hoy
+  - si se permiten nuevas entradas ahora
+  - si el close-only está activo ahora
+  - estado de solo monitoreo
+  - bloqueador operativo
+  - bloqueador contextual
 - `Rendimiento`
-  - trades closed today
-  - wins
-  - losses
-  - win rate
-  - realized PnL today
-  - floating PnL when available
-  - best trade
-  - worst trade
-  - last closed trade
+  - operaciones cerradas hoy
+  - victorias
+  - pérdidas
+  - tasa de victorias
+  - PnL realizado hoy
+  - PnL flotante cuando está disponible
+  - mejor operación
+  - peor operación
+  - última operación cerrada
 - `Riesgo hoy`
-  - daily target
-  - daily loss limit
-  - realized PnL
-  - daily stop policy enabled
-  - daily stop state
-  - daily stop triggered
-  - target reached
-  - loss limit reached
-  - remaining distance to target and loss limit
-  - whether new entries are allowed now
-  - whether close-only is active now
+  - objetivo diario
+  - límite de pérdida diaria
+  - PnL realizado
+  - política de stop diario habilitada
+  - estado del stop diario
+  - stop diario activado
+  - objetivo alcanzado
+  - límite de pérdida alcanzado
+  - distancia restante al objetivo y al límite de pérdida
+  - si se permiten nuevas entradas ahora
+  - si el close-only está activo ahora
 - `Activos`
-  - allowed symbols today
-  - currently monitored symbols
-  - current chart symbol and timeframe
-  - open-position symbols
-  - current symbol eligibility
+  - símbolos permitidos hoy
+  - símbolos actualmente monitoreados
+  - símbolo y marco temporal del gráfico actual
+  - símbolos con posiciones abiertas
+  - elegibilidad del símbolo actual
 - `Universo de mercados`
-  - configured market universe
-  - symbols enabled today
-  - active watchlist
+  - universo de mercado configurado
+  - símbolos habilitados hoy
+  - lista de seguimiento activa
 - `Mercado elegido ahora`
-  - current primary focus symbol
-  - alternatives
-  - why it was chosen
-  - what currently limits entry
+  - símbolo de enfoque principal actual
+  - alternativas
+  - por qué fue elegido
+  - qué limita actualmente la entrada
 - `Ranking actual`
-  - ranked symbols
-  - opportunity score
-  - confidence band
-  - selection action
+  - símbolos clasificados
+  - puntuación de oportunidad
+  - banda de confianza
+  - acción de selección
 - `Por que cambio`
-  - latest focus rotation reason
-  - previous focus
-  - current focus
+  - última razón de rotación de enfoque
+  - enfoque anterior
+  - enfoque actual
 - `Estado contexto`
-  - news/context quality
-  - execution health
-  - reconciliation health
-  - current bounded recommendation
+  - calidad de noticias/contexto
+  - salud de ejecución
+  - salud de reconciliación
+  - recomendación acotada actual
 - `Ultimas operaciones`
-  - latest 5 closed trades where available
-- `Codex status` and `Tokens Codex`
-  - auth
-  - limit
-  - model
-  - budget state
-  - last error
-  - launcher names and Windows paths
+  - las últimas 5 operaciones cerradas donde están disponibles
+- `Codex status` y `Tokens Codex`
+  - autenticación
+  - límite
+  - modelo
+  - estado del presupuesto
+  - último error
+  - nombres de lanzadores y rutas de Windows
 
-Operator-facing Telegram wording is now intentionally split:
+La redacción de Telegram orientada al operador está ahora intencionalmente dividida:
 
-- default simple view
-  - short
+- vista simple predeterminada
+  - corta
   - visual
-  - operator-first
-- technical detail view
-  - full codes
-  - blockers
+  - primero el operador
+- vista de detalle técnico
+  - códigos completos
+  - bloqueadores
   - trace ids
-  - failover detail
-  - reconciliation detail
+  - detalle de failover
+  - detalle de reconciliación
 
-The simple default should answer quickly:
+El valor predeterminado simple debe responder rápidamente:
 
-- did it trade or not
-- did it win or lose
-- is it blocked or allowed
-- what should I do now
+- ¿operó o no?
+- ¿ganó o perdió?
+- ¿está bloqueado o permitido?
+- ¿qué debo hacer ahora?
 
-Codex budget visibility rules:
+Reglas de visibilidad del presupuesto de Codex:
 
-- exact numeric value if the local `codex login status` output exposes it reliably
-- best-effort estimate if it exposes a reliable usage ratio
-- otherwise explicit `UNKNOWN`
+- valor numérico exacto si la salida local de `codex login status` lo expone de forma confiable
+- estimación de mejor esfuerzo si expone una relación de uso confiable
+- de lo contrario, `UNKNOWN` explícito
 
-Windows autostart support is also available for supervised reboot recovery:
+El soporte de inicio automático de Windows también está disponible para la recuperación supervisada después de un reinicio:
 
-- Task Scheduler task `XM MT5 Bot - Telegram Control`
-- Task Scheduler task `XM MT5 Bot - Runtime Autostart`
-- install with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install_autostart_tasks.ps1 -Recreate`
-- remove with `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\remove_autostart_tasks.ps1`
-- test without reboot using `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test_autostart.ps1`
-- inspect status using `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\show_autostart_task_status.ps1`
-- autostart status file: `data/control_center/autostart_status.json`
-- autostart event log: `logs/control_center/autostart/autostart_events.jsonl`
-- `DEMO` and `PAPER` may auto-start; `REAL` stays blocked for trading autostart and only restores the control path
+- tarea del Programador de Tareas `XM MT5 Bot - Telegram Control`
+- tarea del Programador de Tareas `XM MT5 Bot - Runtime Autostart`
+- instalar con `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install_autostart_tasks.ps1 -Recreate`
+- eliminar con `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\remove_autostart_tasks.ps1`
+- probar sin reinicio usando `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test_autostart.ps1`
+- inspeccionar el estado usando `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\show_autostart_task_status.ps1`
+- archivo de estado de inicio automático: `data/control_center/autostart_status.json`
+- registro de eventos de inicio automático: `logs/control_center/autostart/autostart_events.jsonl`
+- `DEMO` y `PAPER` pueden iniciarse automáticamente; `REAL` permanece bloqueado para el inicio automático del trading y solo restaura la ruta de control
 
-Repeatable supervised-DEMO quality assessment:
+Evaluación de calidad de DEMO supervisado repetible:
 
 - `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_quality_assessment.ps1 -Mode live`
 - `.\.venv\Scripts\python.exe .\scripts\run_quality_assessment.py --mode live`
-- artifacts are written under `logs\live\quality_assessments\`
+- los artefactos se escriben bajo `logs\live\quality_assessments\`
 
-Multi-market opportunity controls:
+Controles de oportunidad multimercado:
 
-- configured universe comes from `risk.allowed_symbols`
-- today's eligible symbols still come from the operator day-allowlist
-- opportunity settings live under the new `opportunity` config section
-- the runtime scans the allowed universe, ranks symbols, selects one focus symbol, and keeps the rest as watchlist only
-- rotation requires a meaningful score advantage and cooldown, so the bot does not thrash between markets
-- if no symbol clears the bounded threshold, the runtime explicitly stays in `NO_TRADE`
+- el universo configurado proviene de `risk.allowed_symbols`
+- los símbolos elegibles de hoy todavía provienen de la lista de permitidos del día del operador
+- la configuración de oportunidades vive bajo la nueva sección de configuración `opportunity`
+- el runtime escanea el universo permitido, clasifica los símbolos, selecciona un símbolo de enfoque y mantiene el resto solo como lista de seguimiento
+- la rotación requiere una ventaja de puntuación significativa y enfriamiento, por lo que el bot no cambia caóticamente entre mercados
+- si ningún símbolo supera el umbral acotado, el runtime permanece explícitamente en `NO_TRADE`
 
-## Start Commands
+## Comandos de Inicio
 
 Demo:
 
@@ -315,7 +315,7 @@ Live:
 .\scripts\run_live.ps1
 ```
 
-## Files To Watch
+## Archivos a Observar
 
 - `logs/<mode>/audit_events.jsonl`
 - `logs/<mode>/alerts.jsonl`
@@ -326,336 +326,336 @@ Live:
 - `mql5/Files/inbound/`
 - `mql5/Files/outbound/`
 
-## Supervised Demo Checklist
+## Lista de Verificación de Demo Supervisado
 
-For the first XM demo-account session in `live` mode:
+Para la primera sesión de cuenta demo de XM en modo `live`:
 
-1. Run `.\scripts\run_live_validation.ps1 -OperatorSummary`.
-3. Start `.\scripts\run_live.ps1`.
-4. After the first processed live bar, capture a baseline:
+1. Ejecuta `.\scripts\run_live_validation.ps1 -OperatorSummary`.
+3. Inicia `.\scripts\run_live.ps1`.
+4. Después de la primera barra live procesada, captura una línea base:
 
 ```powershell
 .\scripts\validate_restart_dedupe.ps1 -Action capture -OperatorSummary
 ```
 
-5. Restart the coordinator before the next bar closes.
-6. Compare the baseline:
+5. Reinicia el coordinador antes de que cierre la siguiente barra.
+6. Compara la línea base:
 
 ```powershell
 .\scripts\validate_restart_dedupe.ps1 -Action compare -OperatorSummary
 ```
 
-7. Continue only if `restart_dedupe_check` passes.
+7. Continúa solo si `restart_dedupe_check` pasa.
 
-## Log Verification
+## Verificación de Registros
 
-### Decision ID Continuity
+### Continuidad del ID de Decisión
 
-Verify that the latest persisted watermark metadata, bridge decision, execution outcome, and reconciliation row all carry the same `decision_id` when an entry was actually routed.
+Verifica que los últimos metadatos de marca de agua persistidos, la decisión del puente, el resultado de ejecución y la fila de reconciliación todos lleven el mismo `decision_id` cuando realmente se enrutó una entrada.
 
-### Duplicate Suppression
+### Supresión de Duplicados
 
-After a controlled restart on the same bar, confirm:
+Después de un reinicio controlado en la misma barra, confirma:
 
-- `restart_dedupe_check` passes
-- the watermark timestamp does not advance
-- no second `execution_attempt` is recorded for the same `decision_id`
+- `restart_dedupe_check` pasa
+- la marca de tiempo de la marca de agua no avanza
+- no se registra un segundo `execution_attempt` para el mismo `decision_id`
 
-### News Blocking And Reduced Risk
+### Bloqueo de Noticias y Riesgo Reducido
 
-Inspect:
+Inspecciona:
 
 - `logs/live/news_gate_audit.jsonl`
 - `logs/live/audit_events.jsonl`
 
-Confirm that `news_gate`, `risk_decision`, and `blocked_trade` entries show explicit reasons such as event-window blocks, reduced-risk context, or review-required behavior.
+Confirma que las entradas de `news_gate`, `risk_decision` y `blocked_trade` muestran razones explícitas como bloqueos de ventana de evento, contexto de riesgo reducido o comportamiento de revisión requerida.
 
-### Failover Behavior
+### Comportamiento de Failover
 
-Inspect:
+Inspecciona:
 
 - `logs/live/audit_events.jsonl`
 - `logs/live/alerts.jsonl`
 
-Confirm that a Codex or context-provider outage produces a `failover_event` and that the runtime behavior matches the active fallback mode.
-Also confirm the latest bounded analysis chain is visible in local status or Telegram `/status`.
+Confirma que una interrupción de Codex o del proveedor de contexto produce un `failover_event` y que el comportamiento del runtime coincide con el modo de respaldo activo.
+También confirma que la última cadena de análisis acotado es visible en el estado local o Telegram `/status`.
 
-### Daily PnL Stop State
+### Estado del Stop de PnL Diario
 
-Inspect:
+Inspecciona:
 
-- Telegram buttons `PnL hoy`, `Meta actual`, `Loss actual`, `Stop diario`, `Symbols hoy`
+- Botones de Telegram `PnL hoy`, `Meta actual`, `Loss actual`, `Stop diario`, `Symbols hoy`
 - `logs/live/audit_events.jsonl`
-- the file configured at `risk.daily_pnl_state_file`
+- el archivo configurado en `risk.daily_pnl_state_file`
 
-Confirm:
+Confirma:
 
-- the active USD target and loss limit are the intended values for today
-- `today_pnl_realized_usd` tracks realized closed-trade PnL
-- `daily_trading_enabled=true` when the bot is intended to take new entries today
-- `allowed_symbols_today` only contains configured bounded symbols
-- `trading_stopped_for_day=true` only after the target or loss limit is reached
-- the next trading day clears the stop automatically before new entries resume
-- the next trading day also restores the default symbol allowlist and re-enables daily trading unless a new manual action changes it again
+- el objetivo USD activo y el límite de pérdida son los valores previstos para hoy
+- `today_pnl_realized_usd` realiza un seguimiento del PnL realizado de operaciones cerradas
+- `daily_trading_enabled=true` cuando el bot tiene la intención de tomar nuevas entradas hoy
+- `allowed_symbols_today` solo contiene símbolos acotados configurados
+- `trading_stopped_for_day=true` solo después de que se alcance el objetivo o el límite de pérdida
+- el siguiente día de trading limpia el stop automáticamente antes de que se reanuden las nuevas entradas
+- el siguiente día de trading también restaura la lista de permitidos de símbolos predeterminada y vuelve a habilitar el trading diario a menos que una nueva acción manual lo cambie nuevamente
 
-### Runtime Mode Control
+### Control del Modo de Runtime
 
-Inspect:
+Inspecciona:
 
-- Telegram buttons `Modo actual`, `Modo PAPER`, `Modo DEMO`, `REAL`, `Activar REAL`
-- local control status field `runtime_mode_control`
+- Botones de Telegram `Modo actual`, `Modo PAPER`, `Modo DEMO`, `REAL`, `Activar REAL`
+- campo de estado del control local `runtime_mode_control`
 - `data/control_center/runtime_mode_state.json`
 
-Confirm:
+Confirma:
 
-- `current_mode` matches the intended start mode
-- `requested_mode` reflects the last operator request
-- `REAL` shows `real_mode_locked=true` unless the local unlock condition is present
-- `Activar REAL` is rejected clearly when the unlock gate is absent
-- the currently running mode is stopped before switching to a different mode
+- `current_mode` coincide con el modo de inicio previsto
+- `requested_mode` refleja la última solicitud del operador
+- `REAL` muestra `real_mode_locked=true` a menos que la condición de desbloqueo local esté presente
+- `Activar REAL` se rechaza claramente cuando la puerta de desbloqueo está ausente
+- el modo actualmente en ejecución se detiene antes de cambiar a un modo diferente
 
-### Telegram Noise Or Missing Alerts
+### Ruido de Telegram o Alertas Faltantes
 
-Inspect:
+Inspecciona:
 
 - `logs/telegram_notification_state.json`
 - `data/telegram_notification_publisher.json`
 - `logs/live/audit_events.jsonl`
 
-Confirm:
+Confirma:
 
-- `notification_mode` is the intended one
-- `suppressed_notifications_count` is increasing only during repeated identical conditions
-- `last_notification_reason` matches either cooldown, message-cap, or mode-based suppression
-- `messages_last_hour` stays below the configured cap
-- the shared publisher lease points to the intended runtime mode and PID
+- `notification_mode` es el previsto
+- `suppressed_notifications_count` solo aumenta durante condiciones idénticas repetidas
+- `last_notification_reason` coincide con la supresión por enfriamiento, límite de mensajes o modo
+- `messages_last_hour` permanece por debajo del límite configurado
+- el contrato de publicador compartido apunta al modo de runtime y PID previstos
 
-If the operator wants more output for a supervised session, prefer `VERBOSE` mode over shortening risk or failover controls.
+Si el operador quiere más salida para una sesión supervisada, prefiere el modo `VERBOSE` en lugar de acortar los controles de riesgo o failover.
 
-### Telegram Menu Missing
+### Menú de Telegram Faltante
 
-Action:
+Acción:
 
-1. send `/menu`
-2. if needed, send `/help`
-3. if the keyboard is visible but you are inside an input flow, use `Back`
-4. if the keyboard is hidden manually, use `Menu principal` after restoring it with `/menu`
-5. confirm you are in the private chat with the bot
-6. if the runtime itself is not responding, run `powershell -ExecutionPolicy Bypass -File .\scripts\run_telegram_control_bot.ps1 -Mode live -ForceMainMenu`
+1. envía `/menu`
+2. si es necesario, envía `/help`
+3. si el teclado es visible pero estás dentro de un flujo de entrada, usa `Back`
+4. si el teclado fue ocultado manualmente, usa `Menu principal` después de restaurarlo con `/menu`
+5. confirma que estás en el chat privado con el bot
+6. si el runtime en sí no responde, ejecuta `powershell -ExecutionPolicy Bypass -File .\scripts\run_telegram_control_bot.ps1 -Mode live -ForceMainMenu`
 
-Confirm:
+Confirma:
 
-- the next bot reply includes the persistent bottom keyboard
-- sensitive actions still show inline confirm/cancel buttons
-- `logs/control_center/telegram_control_bot.stderr.log` shows `telegram recognized menu restore command` and `telegram sendMessage success`
+- la próxima respuesta del bot incluye el teclado inferior persistente
+- las acciones sensibles todavía muestran botones de confirmar/cancelar en línea
+- `logs/control_center/telegram_control_bot.stderr.log` muestra `telegram recognized menu restore command` y `telegram sendMessage success`
 
-### Windows Autostart After Reboot
+### Inicio Automático de Windows Después del Reinicio
 
-Action:
+Acción:
 
-1. confirm the selected mode in `Modo actual`
-2. keep `REAL` locked unless you intend manual supervised activation later
-3. install the scheduled tasks with `.\scripts\install_autostart_tasks.ps1 -Recreate`
-4. run `.\scripts\test_autostart.ps1` once before relying on reboot recovery
-5. inspect `data/control_center/autostart_status.json`
-6. inspect `logs/control_center/autostart/autostart_events.jsonl`
+1. confirma el modo seleccionado en `Modo actual`
+2. mantén `REAL` bloqueado a menos que intentes la activación manual supervisada más tarde
+3. instala las tareas programadas con `.\scripts\install_autostart_tasks.ps1 -Recreate`
+4. ejecuta `.\scripts\test_autostart.ps1` una vez antes de depender de la recuperación por reinicio
+5. inspecciona `data/control_center/autostart_status.json`
+6. inspecciona `logs/control_center/autostart/autostart_events.jsonl`
 
-Confirm:
+Confirma:
 
-- Telegram control starts once
-- the selected `DEMO` or `PAPER` runtime starts once
-- no duplicate coordinators are created
-- `REAL` produces `BLOCKED_REAL_LOCKED` instead of auto-starting trading
-- `Estado` or `Modo actual` shows the latest autostart summary when available
+- el control de Telegram se inicia una vez
+- el runtime `DEMO` o `PAPER` seleccionado se inicia una vez
+- no se crean coordinadores duplicados
+- `REAL` produce `BLOCKED_REAL_LOCKED` en lugar de iniciar el trading automáticamente
+- `Estado` o `Modo actual` muestra el último resumen de inicio automático cuando está disponible
 
-### Reconciliation Outcomes
+### Resultados de Reconciliación
 
-Inspect the reconciliation records in `data/xm_bot.sqlite3` and confirm the latest routed decision lands in an explicit state such as `confirmed`, `mismatch`, or `deferred`. Do not treat repeated deferred results as acceptable steady-state behavior.
+Inspecciona los registros de reconciliación en `data/xm_bot.sqlite3` y confirma que la última decisión enrutada aterriza en un estado explícito como `confirmed`, `mismatch` o `deferred`. No trates los resultados diferidos repetidos como comportamiento estable aceptable.
 
-## Incident Response
+## Respuesta a Incidentes
 
-### Startup Self-Check Fails
+### La Autoverificación de Arranque Falla
 
-Action:
+Acción:
 
-1. read the reported error or warning
-2. correct config, path, or permissions issues
-3. rerun self-check before starting the loop
+1. lee el error o advertencia reportado
+2. corrige problemas de configuración, ruta o permisos
+3. vuelve a ejecutar la autoverificación antes de iniciar el bucle
 
-Interpret the local-control items like this:
+Interpreta los elementos de control local así:
 
-1. `local_control_health` should be `PASS` for normal standalone local operation.
-2. `telegram_control` only needs to be `PASS` if you actually want Telegram command control enabled.
-3. `LOCAL_CONTROL_TOKEN` is only required when `config/control-center.yaml` explicitly enables `auth.required: true`.
-4. A missing gateway heartbeat is only relevant when `config/control-center.yaml` explicitly enables a gateway.
+1. `local_control_health` debe ser `PASS` para la operación local independiente normal.
+2. `telegram_control` solo necesita ser `PASS` si realmente quieres el control de comandos de Telegram habilitado.
+3. `LOCAL_CONTROL_TOKEN` solo es necesario cuando `config/control-center.yaml` habilita explícitamente `auth.required: true`.
+4. Un latido de gateway faltante solo es relevante cuando `config/control-center.yaml` habilita explícitamente un gateway.
 
-### MT5 Terminal Disconnected
+### Terminal MT5 Desconectado
 
-Action:
+Acción:
 
-1. confirm MT5 is open and logged into the correct XM account
-2. confirm algorithmic trading is enabled
-3. confirm the EA is attached and active
-4. inspect bridge output for fresh state files
-5. do not restart live execution until the self-check passes
+1. confirma que MT5 está abierto y ha iniciado sesión en la cuenta XM correcta
+2. confirma que el trading algorítmico está habilitado
+3. confirma que el EA está adjunto y activo
+4. inspecciona la salida del puente para archivos de estado frescos
+5. no reinicies la ejecución live hasta que la autoverificación pase
 
-### Stale Market State Or Quotes
+### Estado de Mercado o Cotizaciones Obsoletos
 
-Action:
+Acción:
 
-1. inspect `state_*.json` timestamps in `mql5/Files/outbound`
-2. confirm MT5 chart symbol and timeframe match configuration
-3. confirm no filesystem permission issue is blocking bridge writes
-4. keep new entries blocked until freshness recovers
+1. inspecciona las marcas de tiempo de `state_*.json` en `mql5/Files/outbound`
+2. confirma que el símbolo y el marco temporal del gráfico de MT5 coinciden con la configuración
+3. confirma que ningún problema de permisos del sistema de archivos está bloqueando las escrituras del puente
+4. mantén las nuevas entradas bloqueadas hasta que se recupere la frescura
 
-### Rejected Orders
+### Órdenes Rechazadas
 
-Action:
+Acción:
 
-1. inspect `alerts.jsonl` and `audit_events.jsonl`
-2. identify the execution reason code
-3. confirm terminal trade status, spread, and SL/TP geometry
-4. treat repeated rejections as an incident
+1. inspecciona `alerts.jsonl` y `audit_events.jsonl`
+2. identifica el código de razón de ejecución
+3. confirma el estado del trade del terminal, el spread y la geometría SL/TP
+4. trata los rechazos repetidos como un incidente
 
-### News Gate Blocking
+### Bloqueo de la Puerta de Noticias
 
-Action:
+Acción:
 
-1. inspect `news_gate_audit.jsonl`
-2. confirm whether an event window or conflict triggered the block
-3. do not bypass the gate by editing live rules ad hoc
-4. wait for the validity window to expire or review the approved source set
+1. inspecciona `news_gate_audit.jsonl`
+2. confirma si una ventana de evento o un conflicto activó el bloqueo
+3. no eludes la puerta editando las reglas live ad hoc
+4. espera a que expire la ventana de validez o revisa el conjunto de fuentes aprobadas
 
-News source health is now classified explicitly during startup:
+La salud de la fuente de noticias ahora se clasifica explícitamente durante el arranque:
 
-- no sources configured
-- source file not populated yet
-- healthy but empty source
-- stale source
-- populated healthy source
+- ninguna fuente configurada
+- archivo de fuente aún no poblado
+- fuente saludable pero vacía
+- fuente obsoleta
+- fuente saludable poblada
 
-### Failover Mode Active
+### Modo de Failover Activo
 
-Action:
+Acción:
 
-1. inspect `logs/llm_failover_audit.jsonl`
-2. identify the failover reason code and active fallback mode
-3. verify whether new entries are still permitted under policy
-4. restore provider health before returning to normal operation
+1. inspecciona `logs/llm_failover_audit.jsonl`
+2. identifica el código de razón del failover y el modo de respaldo activo
+3. verifica si las nuevas entradas todavía están permitidas bajo la política
+4. restaura la salud del proveedor antes de volver a la operación normal
 
-### Reconciliation Drift
+### Deriva de Reconciliación
 
-Action:
+Acción:
 
-1. inspect reconciliation records in SQLite
-2. compare broker-visible positions with internal state
-3. pause or block new entries if drift persists
-4. preserve artifacts for incident review
+1. inspecciona los registros de reconciliación en SQLite
+2. compara las posiciones visibles del broker con el estado interno
+3. pausa o bloquea las nuevas entradas si la deriva persiste
+4. conserva los artefactos para la revisión del incidente
 
-### Reconciliation Stays Pending Or Deferred
+### La Reconciliación Permanece Pendiente o Diferida
 
-Action:
+Acción:
 
-1. confirm fresh `state_*.json` files continue to arrive after the decision was routed
-2. inspect the latest execution result and reconciliation payload for the affected `decision_id`
-3. compare broker-visible tickets and symbol volume with the pre-submit snapshot
-4. if the state feed is not advancing, stop assuming fills and keep the run supervised
-5. escalate if the same decision remains unresolved across multiple fresh state updates
+1. confirma que los archivos `state_*.json` frescos continúan llegando después de que se enrutó la decisión
+2. inspecciona el último resultado de ejecución y el payload de reconciliación para el `decision_id` afectado
+3. compara los tickets y el volumen de símbolo visibles del broker con la instantánea previa a la presentación
+4. si el feed de estado no está avanzando, deja de asumir rellenos y mantén la ejecución supervisada
+5. escala si la misma decisión permanece sin resolver en múltiples actualizaciones de estado fresco
 
-### Codex Or News Transport Unavailable
+### Codex o Transporte de Noticias No Disponible
 
-Action:
+Acción:
 
-1. inspect `failover_event` and alert entries
-2. confirm whether the runtime moved into `REVIEW_REQUIRED`, `NO_NEW_TRADES`, or another configured fallback mode
-3. continue only if the operator accepts the degraded mode and understands the new-entry restrictions
-4. restore the unavailable transport before removing supervision
+1. inspecciona las entradas de `failover_event` y alertas
+2. confirma si el runtime pasó a `REVIEW_REQUIRED`, `NO_NEW_TRADES` u otro modo de respaldo configurado
+3. continúa solo si el operador acepta el modo degradado y comprende las restricciones de nuevas entradas
+4. restaura el transporte no disponible antes de quitar la supervisión
 
-### Codex Logged Out Or Rate Limited
+### Codex Con Sesión Cerrada o Límite de Tasa
 
-Action:
+Acción:
 
-1. run `C:\Users\<your-username>\bugbounty\Codex Login Status.cmd`
-2. if logged out or invalid, run `C:\Users\<your-username>\bugbounty\Codex Manual Login.cmd`
-3. if you intentionally need to change the single global account, run `C:\Users\<your-username>\bugbounty\Codex Switch Account.cmd`
-4. confirm `/status` shows `codex_auth_status=LOGGED_IN`
-5. if Telegram reports `RATE_LIMITED` or `USAGE_EXHAUSTED`, wait for recovery or reduce reliance on Codex-backed advisory paths before removing supervision
+1. ejecuta `C:\Users\<your-username>\bugbounty\Codex Login Status.cmd`
+2. si la sesión está cerrada o no es válida, ejecuta `C:\Users\<your-username>\bugbounty\Codex Manual Login.cmd`
+3. si intencionalmente necesitas cambiar la cuenta global única, ejecuta `C:\Users\<your-username>\bugbounty\Codex Switch Account.cmd`
+4. confirma que `/status` muestra `codex_auth_status=LOGGED_IN`
+5. si Telegram reporta `RATE_LIMITED` o `USAGE_EXHAUSTED`, espera la recuperación o reduce la dependencia de las rutas consultivas respaldadas por Codex antes de quitar la supervisión
 
-### EA Compiles But Does Not Emit State
+### El EA Compila Pero No Emite Estado
 
-Action:
+Acción:
 
-1. confirm the EA is attached to the intended chart and the smiley/active indicator is visible
-2. confirm algorithmic trading is enabled globally and for the chart
-3. inspect `mql5/Files/outbound` for fresh `state_*.json`
-4. inspect `terminal_status.txt` if present
-5. verify the repository bridge paths and the terminal `MQL5\Files` paths still align
-6. restart MT5 after recompilation or path changes before continuing
+1. confirma que el EA está adjunto al gráfico previsto y el indicador de smiley/activo es visible
+2. confirma que el trading algorítmico está habilitado globalmente y para el gráfico
+3. inspecciona `mql5/Files/outbound` para `state_*.json` frescos
+4. inspecciona `terminal_status.txt` si está presente
+5. verifica que las rutas del puente del repositorio y las rutas `MQL5\Files` del terminal todavía estén alineadas
+6. reinicia MT5 después de la recompilación o los cambios de ruta antes de continuar
 
-### Kill Switch Engaged
+### Kill Switch Activado
 
-Action:
+Acción:
 
-1. confirm whether engagement was intentional
-2. keep new entries blocked until the operator clears the flag
-3. document the reason in the audit trail if this was a manual action
+1. confirma si la activación fue intencional
+2. mantén las nuevas entradas bloqueadas hasta que el operador limpie el indicador
+3. documenta la razón en el rastro de auditoría si esta fue una acción manual
 
-### Daily Profit Target Or Loss Limit Reached
+### Objetivo de Beneficio Diario o Límite de Pérdida Alcanzado
 
-Action:
+Acción:
 
-1. verify `PnL hoy`, `Meta actual`, `Loss actual`, and `Stop diario`
-2. confirm the stop reason is `DAILY_PROFIT_TARGET_REACHED` or `DAILY_LOSS_LIMIT_REACHED`
-3. do not expect new entries to resume on the same trading day
-4. let the next trading day reset clear the stop automatically
-5. if the stop fired unexpectedly, review closed-trade audit records before changing the limits
+1. verifica `PnL hoy`, `Meta actual`, `Loss actual` y `Stop diario`
+2. confirma que la razón del stop es `DAILY_PROFIT_TARGET_REACHED` o `DAILY_LOSS_LIMIT_REACHED`
+3. no esperes que las nuevas entradas se reanuden el mismo día de trading
+4. deja que el restablecimiento del siguiente día de trading limpie el stop automáticamente
+5. si el stop se activó inesperadamente, revisa los registros de auditoría de operaciones cerradas antes de cambiar los límites
 
-### Trading Disabled Or Symbols Restricted For Today
+### Trading Deshabilitado o Símbolos Restringidos Para Hoy
 
-Action:
+Acción:
 
-1. verify `Stop diario`, `Symbols hoy`, and `/status`
-2. confirm whether `daily_trading_enabled=false` or `allowed_symbols_today` excludes the runtime symbol
-3. use `Habilitar hoy` only if supervised trading should resume today
-4. use `Set symbols` only with configured bounded symbols
-5. if the runtime should remain observation-only, leave trading disabled and keep monitoring logs running
+1. verifica `Stop diario`, `Symbols hoy` y `/status`
+2. confirma si `daily_trading_enabled=false` o `allowed_symbols_today` excluye el símbolo de runtime
+3. usa `Habilitar hoy` solo si el trading supervisado debe reanudarse hoy
+4. usa `Set symbols` solo con símbolos acotados configurados
+5. si el runtime debe permanecer solo de observación, deja el trading deshabilitado y mantén los registros de monitoreo en ejecución
 
-## Shutdown Procedure
+## Procedimiento de Apagado
 
-For a normal shutdown:
+Para un apagado normal:
 
-1. stop the Python process
-2. confirm no partial bridge files remain in progress
-3. preserve current logs and daily summaries
+1. detén el proceso de Python
+2. confirma que no quedan archivos del puente parciales en progreso
+3. conserva los registros actuales y los resúmenes diarios
 
-For an emergency stop:
+Para una parada de emergencia:
 
-1. engage the kill switch
-2. disable the EA or MT5 algorithmic trading if needed
-3. stop the Python process
-4. capture logs and queue artifacts
+1. activa el kill switch
+2. deshabilita el EA o el trading algorítmico de MT5 si es necesario
+3. detén el proceso de Python
+4. captura los registros y los artefactos de la cola
 
-## Change Management
+## Gestión de Cambios
 
-Before changing live configuration:
+Antes de cambiar la configuración live:
 
-1. make the change in YAML or `.env`
-2. run self-check
-3. run at least demo or paper validation if the change affects strategy, risk, news, or execution
-4. record the change window and operator identity outside the runtime where required
+1. realiza el cambio en YAML o `.env`
+2. ejecuta la autoverificación
+3. ejecuta al menos la validación de demo o paper si el cambio afecta a la estrategia, el riesgo, las noticias o la ejecución
+4. registra la ventana de cambio y la identidad del operador fuera del runtime donde sea necesario
 
-## Escalation Triggers
+## Desencadenantes de Escalada
 
-Escalate for review when any of the following persist:
+Escala para revisión cuando cualquiera de los siguientes persiste:
 
-- repeated stale state
-- repeated order rejection
-- reconciliation mismatch
-- failover mode remains active
-- daily loss or drawdown guard trips
-- audit or SQLite writes fail
+- estado obsoleto repetido
+- rechazo de orden repetido
+- discrepancia de reconciliación
+- modo de failover permanece activo
+- disparo de la guarda de pérdida diaria o drawdown
+- fallos de escritura de auditoría o SQLite
 
-## Reference Documents
+## Documentos de Referencia
 
 - `docs/architecture.md`
 - `docs/risk-policy.md`

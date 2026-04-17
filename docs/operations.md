@@ -1,44 +1,44 @@
-# Operations Guide
+# Guía de Operaciones
 
-## Modes
+## Modos
 
-- `demo`: deterministic synthetic data and paper execution
-- `paper`: paper execution with the same decision pipeline
-- `backtest`: historical replay
-- `live`: real execution via MT5
+- `demo`: datos sintéticos deterministas y ejecución en paper
+- `paper`: ejecución en paper con el mismo pipeline de decisiones
+- `backtest`: reproducción histórica
+- `live`: ejecución real mediante MT5
 
-## Standard run order
+## Orden estándar de ejecución
 
-1. Bootstrap the environment.
-2. Initialize the SQLite database.
-3. Run demo mode.
-4. Run paper mode.
-5. Review audit output and logs.
-6. Only then consider live mode.
+1. Inicializa el entorno.
+2. Inicializa la base de datos SQLite.
+3. Ejecuta el modo demo.
+4. Ejecuta el modo paper.
+5. Revisa la salida de auditoría y los registros.
+6. Solo entonces considera el modo live.
 
-## Audit trail
+## Rastro de auditoría
 
-Every cycle records:
+Cada ciclo registra:
 
-- market bar metadata
-- feature snapshot
-- strategy signal
-- news gate state
-- risk decision
-- execution report
+- metadatos de la barra de mercado
+- instantánea de características
+- señal de estrategia
+- estado de la puerta de noticias
+- decisión de riesgo
+- informe de ejecución
 
-## Local Control and Codex
+## Control Local y Codex
 
-- Codex adapters create maintenance summaries and bounded operator prompts.
-- The local command center and Telegram control panel expose bounded operator commands.
-- Neither integration has authority to place trades.
+- Los adaptadores de Codex crean resúmenes de mantenimiento y prompts de operador acotados.
+- El centro de control local y el panel de control de Telegram exponen comandos de operador acotados.
+- Ninguna integración tiene autoridad para colocar operaciones.
 
-## Incident handling
+## Manejo de incidentes
 
-If any of the following occur, stop new entries and investigate:
+Si ocurre cualquiera de los siguientes, detén nuevas entradas e investiga:
 
-- stale data
-- stale news context
-- SQLite write failures
-- MT5 connection failures
-- repeated execution rejections
+- datos obsoletos
+- contexto de noticias obsoleto
+- fallos de escritura en SQLite
+- fallos de conexión MT5
+- rechazos de ejecución repetidos

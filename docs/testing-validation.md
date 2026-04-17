@@ -1,21 +1,21 @@
-# Testing and Validation
+# Pruebas y Validación
 
-This repository uses layered validation so demo, paper, backtest, and live runs fail loudly when configuration or operational prerequisites are unsafe.
+Este repositorio usa validación por capas para que las ejecuciones en modo demo, paper, backtest y live fallen de forma ruidosa cuando la configuración o los requisitos previos operativos no son seguros.
 
-## Validation layers
+## Capas de validación
 
-- `config` validation:
-  validates loaded settings, linked `news.yaml`, and `failover.yaml`
-- `startup self-check`:
-  validates configuration, creates required runtime directories, checks SQLite write access, and verifies failover queue readiness
-- `unit and integration tests`:
-  cover features, strategies, risk, execution, news gating, Codex parsing, failover behavior, monitoring, paper trading, backtesting, and decision-flow integration
-- `lint and typing`:
-  `ruff` and `mypy` are configured in [pyproject.toml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/pyproject.toml)
-- `CI placeholder`:
-  Windows-focused workflow in [ci.yml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.github/workflows/ci.yml)
+- Validación de `config`:
+  valida la configuración cargada, el `news.yaml` vinculado y el `failover.yaml`
+- Autoverificación de arranque:
+  valida la configuración, crea los directorios de runtime necesarios, comprueba el acceso de escritura de SQLite y verifica la preparación de la cola de failover
+- Pruebas unitarias e de integración:
+  cubren características, estrategias, riesgo, ejecución, puerta de noticias, análisis de respuestas de Codex, comportamiento de failover, monitoreo, paper trading, backtesting e integración del flujo de decisiones
+- Lint y tipado:
+  `ruff` y `mypy` están configurados en [pyproject.toml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/pyproject.toml)
+- Marcador de posición de CI:
+  flujo de trabajo centrado en Windows en [ci.yml](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/.github/workflows/ci.yml)
 
-## Commands
+## Comandos
 
 ```powershell
 .\scripts\run_self_check.ps1 --mode demo
@@ -26,42 +26,42 @@ python -m ruff check .
 python -m mypy src tests
 ```
 
-## Startup self-check behavior
+## Comportamiento de la autoverificación de arranque
 
-The self-check is available directly through [run_self_check.py](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/scripts/run_self_check.py) and is also enforced by the main runtime entrypoints before execution.
+La autoverificación está disponible directamente a través de [run_self_check.py](C:/Users/<username>/bugbounty/xm-mt5-trading-platform/scripts/run_self_check.py) y también es aplicada por los puntos de entrada principales del runtime antes de la ejecución.
 
-It validates:
+Valida:
 
-- runtime loop configuration and mode-specific broker assumptions
-- strategy and risk parameter bounds
-- bridge directory safety
-- SQLite audit-store writability
-- `news.yaml` parseability
-- `failover.yaml` parseability and queue directory readiness
-- MT5 terminal probe in live mode
+- configuración del bucle de runtime y suposiciones del broker específicas del modo
+- límites de parámetros de estrategia y riesgo
+- seguridad del directorio del puente
+- capacidad de escritura del almacén de auditoría SQLite
+- capacidad de análisis de `news.yaml`
+- capacidad de análisis de `failover.yaml` y preparación del directorio de cola
+- sondeo del terminal MT5 en modo live
 
-If any error-level finding is produced, startup exits conservatively before the trading loop begins.
+Si se produce algún hallazgo de nivel de error, el arranque sale de forma conservadora antes de que comience el bucle de trading.
 
-## Test coverage focus
+## Enfoque de cobertura de pruebas
 
-Targeted tests now include:
+Las pruebas específicas ahora incluyen:
 
-- feature schema and no-look-ahead behavior
-- deterministic strategy decisions
-- risk invariants and reduced-risk behavior
-- execution schema validation, duplicate decision protection, and stale-state rejection
-- news-gate bounded outputs
-- malformed Codex response fallback
-- failover queueing and no-new-trade degraded modes
-- decision-flow integration in demo mode
-- backtest sanity and state-reset behavior
+- esquema de características y comportamiento sin anticipación
+- decisiones de estrategia deterministas
+- invariantes de riesgo y comportamiento de riesgo reducido
+- validación del esquema de ejecución, protección de decisiones duplicadas y rechazo de estado obsoleto
+- salidas acotadas de la puerta de noticias
+- respaldo ante respuestas malformadas de Codex
+- cola de failover y modos degradados sin nuevas operaciones
+- integración del flujo de decisiones en modo demo
+- sanidad de backtest y comportamiento de reinicio de estado
 
-## Operational diagnostics
+## Diagnósticos operativos
 
-Validation and runtime checks write audit data to the mode-specific log directories:
+Las comprobaciones de validación y runtime escriben datos de auditoría en los directorios de registro específicos del modo:
 
 - `logs/<mode>/audit_events.jsonl`
 - `logs/<mode>/daily_summaries/`
 - `logs/<mode>/dashboards/`
 
-Malformed trailing JSONL records are skipped during summary generation so an interrupted write does not break later demo or paper runs.
+Los registros JSONL finales malformados se omiten durante la generación de resúmenes para que una escritura interrumpida no rompa las ejecuciones demo o paper posteriores.

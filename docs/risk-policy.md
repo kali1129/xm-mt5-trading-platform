@@ -1,137 +1,137 @@
-# Risk Policy
+# Política de Riesgo
 
-## Purpose
+## Propósito
 
-The risk layer is the final authority for approving new entries before execution. It translates a strategy signal into an explicit bounded decision or a block.
+La capa de riesgo es la autoridad final para aprobar nuevas entradas antes de la ejecución. Traduce una señal de estrategia en una decisión acotada explícita o un bloqueo.
 
-## Scope
+## Alcance
 
-Inputs:
+Entradas:
 
-- strategy signal
-- normalized market bar
-- account snapshot
-- news gate result
-- session status
-- feature snapshot for stop logic where needed
+- señal de estrategia
+- barra de mercado normalizada
+- instantánea de cuenta
+- resultado de la puerta de noticias
+- estado de sesión
+- instantánea de características para lógica de parada donde sea necesario
 
-Outputs:
+Salidas:
 
 - `ALLOW`
 - `BLOCK`
 - `REDUCE_RISK`
 
-Output fields include:
+Los campos de salida incluyen:
 
-- action
-- symbol
-- timeframe
-- units
-- lots
-- entry price
+- acción
+- símbolo
+- marco temporal
+- unidades
+- lotes
+- precio de entrada
 - stop loss
 - take profit
-- applied risk percent
-- reason codes
-- audit payload
+- porcentaje de riesgo aplicado
+- códigos de razón
+- payload de auditoría
 
-## Hard Rules
+## Reglas Rígidas
 
-The engine enforces:
+El motor aplica:
 
-- fixed maximum risk per trade
-- maximum daily loss
-- maximum drawdown
-- maximum open positions
-- maximum symbol exposure
-- per-symbol spread limits
-- cooldown after losses
-- maximum consecutive losses
-- session restrictions
-- optional reduced-risk mode
-- emergency kill switch
+- riesgo máximo fijo por operación
+- pérdida diaria máxima
+- drawdown máximo
+- máximo de posiciones abiertas
+- exposición máxima de símbolo
+- límites de spread por símbolo
+- enfriamiento después de pérdidas
+- máximo de pérdidas consecutivas
+- restricciones de sesión
+- modo de riesgo reducido opcional
+- kill switch de emergencia
 
-## Evaluation Order
+## Orden de Evaluación
 
-The current implementation evaluates rules in this order:
+La implementación actual evalúa las reglas en este orden:
 
-1. reject `HOLD` as a non-entry signal
-2. check kill switch state
-3. check session eligibility
-4. apply news gate restrictions
-5. evaluate exposure limits
-6. evaluate daily loss and drawdown guard
-7. resolve and validate stop-loss and take-profit levels
-8. apply risk overrides such as reduced-risk mode
-9. calculate position size and lots
+1. rechazar `HOLD` como señal sin entrada
+2. verificar el estado del kill switch
+3. verificar la elegibilidad de sesión
+4. aplicar restricciones de la puerta de noticias
+5. evaluar los límites de exposición
+6. evaluar la guarda de pérdida diaria y drawdown
+7. resolver y validar los niveles de stop-loss y take-profit
+8. aplicar anulaciones de riesgo como el modo de riesgo reducido
+9. calcular el tamaño de posición y lotes
 
-Any failed rule returns a blocked decision immediately.
+Cualquier regla fallida devuelve una decisión bloqueada inmediatamente.
 
-## Position Sizing
+## Dimensionamiento de Posición
 
-Sizing is deterministic and symbol-aware.
+El dimensionamiento es determinista y consciente del símbolo.
 
-Inputs:
+Entradas:
 
-- equity
-- maximum risk per trade
-- entry price
-- stop distance
-- symbol profile
-- existing symbol exposure
+- patrimonio
+- riesgo máximo por operación
+- precio de entrada
+- distancia de parada
+- perfil del símbolo
+- exposición del símbolo existente
 
-Symbol profile values include:
+Los valores del perfil del símbolo incluyen:
 
-- contract size
-- min lot
-- max lot
-- lot step
-- min stop distance
-- max stop distance
+- tamaño del contrato
+- lote mínimo
+- lote máximo
+- paso del lote
+- distancia de parada mínima
+- distancia de parada máxima
 
-The engine calculates units first, then derives lots where applicable.
+El motor calcula primero las unidades, luego deriva los lotes donde sea aplicable.
 
-## Stop Policy
+## Política de Parada
 
-Protective levels are required for open actions.
+Se requieren niveles protectores para las acciones de apertura.
 
-Behavior:
+Comportamiento:
 
-- derive stops from configured ATR multiple when needed
-- enforce minimum and maximum stop distance by symbol
-- derive take-profit from configured reward-to-risk
-- reject trades with invalid or non-sensical stop geometry
+- derivar paradas del múltiplo ATR configurado cuando sea necesario
+- aplicar distancia de parada mínima y máxima por símbolo
+- derivar el take-profit del ratio recompensa-riesgo configurado
+- rechazar operaciones con geometría de parada inválida o sin sentido
 
-The risk layer defines or validates the stop plan before execution starts.
+La capa de riesgo define o valida el plan de parada antes de que comience la ejecución.
 
-## Reduced-Risk Mode
+## Modo de Riesgo Reducido
 
-Reduced-risk mode is optional and configuration-driven.
+El modo de riesgo reducido es opcional y está controlado por la configuración.
 
-When active:
+Cuando está activo:
 
-- risk percent is multiplied by `reduced_risk_factor`
-- the disposition becomes `REDUCE_RISK`
-- hard blocks still remain blocks
+- el porcentaje de riesgo se multiplica por `reduced_risk_factor`
+- la disposición se convierte en `REDUCE_RISK`
+- los bloqueos rígidos siguen siendo bloqueos
 
-Reduced-risk mode does not permit trades that would otherwise violate hard limits.
+El modo de riesgo reducido no permite operaciones que de otro modo violarían los límites rígidos.
 
 ## Kill Switch
 
-The kill switch is file-backed and deterministic.
+El kill switch está respaldado por archivos y es determinista.
 
-Configured by:
+Configurado por:
 
 - `risk.kill_switch_enabled`
 - `risk.kill_switch_file`
 
-When the flag file is present and kill switch enforcement is enabled, the engine blocks fresh entries.
+Cuando el archivo de indicador está presente y la aplicación del kill switch está habilitada, el motor bloquea nuevas entradas.
 
-## Configuration Overview
+## Resumen de Configuración
 
-Risk settings are defined in `config/base.yaml` and may be overridden per mode.
+La configuración de riesgo se define en `config/base.yaml` y puede ser anulada por modo.
 
-Key settings:
+Configuraciones clave:
 
 - `max_risk_per_trade_pct`
 - `max_daily_loss_pct`
@@ -156,7 +156,7 @@ Key settings:
 - `min_stop_distance_price_by_symbol`
 - `max_stop_distance_price_by_symbol`
 
-## Example Symbol Policy
+## Ejemplo de Política de Símbolo
 
 ```yaml
 risk:
@@ -173,34 +173,34 @@ risk:
     XAUUSD: [LONDON, NEW_YORK, US_CLOSE]
 ```
 
-## Reason Code Categories
+## Categorías de Códigos de Razón
 
-Common categories include:
+Las categorías comunes incluyen:
 
-- signal state: `NO_ENTRY_SIGNAL`
-- session and gate: `FILTER_SESSION_BLOCKED`, `NEWS_GATE_BLOCKED`, `MANUAL_REVIEW_REQUIRED`
-- kill switch: kill-switch reason codes from `kill_switch.py`
-- exposure and limits: max open position or symbol exposure blocks
-- drawdown and loss controls: daily loss, drawdown, cooldown, consecutive loss blocks
-- stop validation: invalid stop geometry or missing stop plan
-- reduced-risk annotations: non-blocking reason codes describing applied reduction
-- sizing errors: invalid size, lot, or exposure fit
+- estado de señal: `NO_ENTRY_SIGNAL`
+- sesión y puerta: `FILTER_SESSION_BLOCKED`, `NEWS_GATE_BLOCKED`, `MANUAL_REVIEW_REQUIRED`
+- kill switch: códigos de razón del kill switch de `kill_switch.py`
+- exposición y límites: bloqueos de máximo de posiciones abiertas o exposición de símbolo
+- controles de drawdown y pérdida: bloqueos de pérdida diaria, drawdown, enfriamiento y pérdida consecutiva
+- validación de parada: geometría de parada inválida o plan de parada faltante
+- anotaciones de riesgo reducido: códigos de razón no bloqueantes que describen la reducción aplicada
+- errores de dimensionamiento: tamaño, lote o ajuste de exposición inválidos
 
-## Audit Trail
+## Rastro de Auditoría
 
-Every evaluation emits an auditable rule trace through the configured audit hook. Runtime outputs are also written to:
+Cada evaluación emite un rastro de regla auditable a través del hook de auditoría configurado. Las salidas de runtime también se escriben en:
 
-- SQLite audit storage
+- almacenamiento de auditoría SQLite
 - `logs/<mode>/audit_events.jsonl`
-- monitoring summaries and anomaly counters
+- resúmenes de monitoreo y contadores de anomalías
 
-## Invariants
+## Invariantes
 
-The risk layer is designed to preserve these invariants:
+La capa de riesgo está diseñada para preservar estos invariantes:
 
-- no entry without a non-flat signal
-- no entry when kill switch is engaged
-- no entry when daily loss or drawdown thresholds are breached
-- no entry without valid protective levels
-- no entry when configured spread or exposure caps are violated
-- no LLM or orchestration component can override hard limits
+- sin entrada sin señal no plana
+- sin entrada cuando el kill switch está activado
+- sin entrada cuando se incumplen los umbrales de pérdida diaria o drawdown
+- sin entrada sin niveles protectores válidos
+- sin entrada cuando se violan los límites configurados de spread o exposición
+- ningún componente LLM u orquestación puede anular los límites rígidos

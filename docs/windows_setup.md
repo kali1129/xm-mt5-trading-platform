@@ -1,17 +1,17 @@
-# Windows Setup
+# Configuración de Windows
 
-For the full Windows-first local setup and deployment sequence, use:
+Para la guía completa de instalación local y secuencia de despliegue con Windows como plataforma principal, usa:
 
 - [deployment.md](deployment.md)
 
-That guide covers:
+Esa guía cubre:
 
-- Python environment setup
-- dependency installation
-- MetaTrader 5 preparation
-- EA installation
-- file-bridge permissions
-- `.env` and YAML configuration
-- backtest, paper, and live execution order
-- log verification
-- troubleshooting and first-run safety checks
+- configuración del entorno Python
+- instalación de dependencias
+- preparación de MetaTrader 5
+- instalación del EA
+- permisos del puente de archivos
+- configuración de `.env` y YAML
+- orden de ejecución de backtest, paper y live
+- verificación de registros
+- solución de problemas y comprobaciones de seguridad para la primera ejecución

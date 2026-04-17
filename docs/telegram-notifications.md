@@ -1,23 +1,23 @@
-# Telegram Notifications
+# Notificaciones de Telegram
 
-## Purpose
+## Propósito
 
-This project can emit live operational updates to Telegram without changing execution authority.
+Este proyecto puede emitir actualizaciones operativas en vivo a Telegram sin cambiar la autoridad de ejecución.
 
-Telegram notifications are informational only. They do not place trades, approve trades, or bypass risk controls.
+Las notificaciones de Telegram son solo informativas. No colocan operaciones, aprueban operaciones ni eluden los controles de riesgo.
 
-## Events sent
+## Eventos enviados
 
-- approved trade execution attempts and fills
-- execution rejections or broker-side failures
-- blocked trades with reason codes
-- closed-trade updates with net PnL and win-rate summary
-- failover activation events
-- periodic runtime heartbeat summaries
+- intentos de ejecución de operaciones aprobadas y rellenos
+- rechazos de ejecución o fallos del lado del broker
+- operaciones bloqueadas con códigos de razón
+- actualizaciones de operaciones cerradas con PnL neto y resumen de tasa de victorias
+- eventos de activación de failover
+- resúmenes periódicos de latido de runtime
 
-## Environment variables
+## Variables de entorno
 
-Configure locally in `.env`:
+Configura localmente en `.env`:
 
 ```env
 TELEGRAM_NOTIFICATIONS_ENABLED=true
@@ -25,46 +25,46 @@ TELEGRAM_BOT_TOKEN=<telegram-bot-token>
 TELEGRAM_CHAT_ID=<telegram-chat-id>
 ```
 
-## Notes
+## Notas
 
-- Keep the bot token only in local `.env`.
-- Do not commit bot tokens or chat IDs.
-- If a token was pasted into chat or another unsafe location, revoke and rotate it before use.
-- The startup self-check warns when Telegram notifications are enabled but not fully configured.
+- Mantén el token del bot solo en `.env` local.
+- No confirmes tokens de bot ni IDs de chat.
+- Si un token fue pegado en el chat u otra ubicación insegura, revócalo y rótalo antes de usarlo.
+- La autoverificación de arranque advierte cuando las notificaciones de Telegram están habilitadas pero no están completamente configuradas.
 
-## Message content
+## Contenido de los mensajes
 
-Execution messages include:
+Los mensajes de ejecución incluyen:
 
-- symbol and timeframe
-- UTC timestamp
-- session label
-- execution status
-- entry, stop loss, and take profit
-- applied risk, lots, and units
-- strategy rationale and risk reason codes
-- gate state and reconciliation result when available
-- decision ID
+- símbolo y marco temporal
+- marca de tiempo UTC
+- etiqueta de sesión
+- estado de ejecución
+- entrada, stop loss y take profit
+- riesgo aplicado, lotes y unidades
+- códigos de razón de estrategia y riesgo
+- estado de la puerta y resultado de reconciliación cuando está disponible
+- ID de decisión
 
-Closed-trade messages include:
+Los mensajes de operaciones cerradas incluyen:
 
-- symbol and timeframe
-- close timestamp
-- outcome label
-- close price
-- net PnL
-- close reason
-- cumulative closed-trade count
-- wins and win rate
-- realized PnL
+- símbolo y marco temporal
+- marca de tiempo de cierre
+- etiqueta de resultado
+- precio de cierre
+- PnL neto
+- razón de cierre
+- recuento acumulado de operaciones cerradas
+- victorias y tasa de victorias
+- PnL realizado
 
-Heartbeat summaries include:
+Los resúmenes de latido incluyen:
 
-- runtime mode
-- active symbol and timeframe
-- latest close and spread
-- gate and execution status
-- cumulative closed trades
-- wins and win rate
-- realized PnL
-- blocked-trade and failover counters
+- modo de runtime
+- símbolo y marco temporal activos
+- último cierre y spread
+- estado de la puerta y ejecución
+- operaciones cerradas acumuladas
+- victorias y tasa de victorias
+- PnL realizado
+- contadores de operaciones bloqueadas y failover

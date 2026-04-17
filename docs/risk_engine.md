@@ -1,25 +1,25 @@
-## Strict Risk Engine
+## Motor de Riesgo Estricto
 
-The risk layer is deterministic and can only return:
+La capa de riesgo es determinista y solo puede devolver:
 
 - `ALLOW`
 - `BLOCK`
 - `REDUCE_RISK`
 
-Hard limits are never relaxed by LLM or orchestration layers. Reduced-risk mode can only shrink exposure.
+Los límites rígidos nunca son relajados por LLM o capas de orquestación. El modo de riesgo reducido solo puede reducir la exposición.
 
-### Rule order
+### Orden de reglas
 
-1. Emergency kill switch
-2. External session filter result
-3. News/context gate block states
-4. Spread, session, open-position, and symbol-exposure checks
-5. Daily loss, total drawdown, cooldown, and consecutive-loss guards
-6. Stop-loss / take-profit validation or deterministic derivation
-7. Reduced-risk overrides
-8. Fixed-risk position sizing
+1. Kill switch de emergencia
+2. Resultado del filtro de sesión externo
+3. Estados de bloqueo de la puerta de noticias/contexto
+4. Comprobaciones de spread, sesión, posición abierta y exposición de símbolo
+5. Guardas de pérdida diaria, drawdown total, enfriamiento y pérdidas consecutivas
+6. Validación de stop-loss / take-profit o derivación determinista
+7. Anulaciones de riesgo reducido
+8. Dimensionamiento de posición de riesgo fijo
 
-### EURUSD example
+### Ejemplo EURUSD
 
 ```yaml
 risk:
@@ -45,7 +45,7 @@ risk:
     EURUSD: 0.01
 ```
 
-### XAUUSD example
+### Ejemplo XAUUSD
 
 ```yaml
 risk:

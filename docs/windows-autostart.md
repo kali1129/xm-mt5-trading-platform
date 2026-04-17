@@ -1,125 +1,125 @@
-# Windows Autostart
+# Inicio Automático de Windows
 
-## Purpose
+## Propósito
 
-This document describes the supported Windows Task Scheduler autostart path for supervised XM MT5 operation after a reboot or sign-in.
+Este documento describe la ruta de inicio automático con el Programador de Tareas de Windows para la operación supervisada de XM MT5 después de un reinicio o inicio de sesión.
 
-Autostart is intentionally bounded:
+El inicio automático está acotado intencionalmente:
 
-- `DEMO` and `PAPER` may auto-start
-- `REAL` never auto-starts trading
-- Telegram control may still start when `REAL` is selected
-- local control, MT5 execution, and Python risk controls remain the only execution authority
+- `DEMO` y `PAPER` pueden iniciarse automáticamente
+- `REAL` nunca inicia el trading automáticamente
+- El control de Telegram puede iniciarse incluso cuando `REAL` está seleccionado
+- El control local, la ejecución MT5 y los controles de riesgo de Python siguen siendo la única autoridad de ejecución
 
-## Created tasks
+## Tareas Creadas
 
-The install script creates exactly these Task Scheduler entries for the current Windows user:
+El script de instalación crea exactamente estas entradas en el Programador de Tareas para el usuario actual de Windows:
 
 - `XM MT5 Bot - Telegram Control`
 - `XM MT5 Bot - Runtime Autostart`
 
-Both tasks use `At log on` triggers so the desktop session and MT5 terminal context are available.
+Ambas tareas usan disparadores `Al iniciar sesión` para que el contexto de la sesión de escritorio y el terminal MT5 estén disponibles.
 
 ## Scripts
 
 - `scripts/install_autostart_tasks.ps1`
-  - creates or recreates the scheduled tasks
+  - crea o recrea las tareas programadas
 - `scripts/remove_autostart_tasks.ps1`
-  - removes the scheduled tasks
+  - elimina las tareas programadas
 - `scripts/show_autostart_task_status.ps1`
-  - prints current task state plus the latest autostart status JSON
+  - imprime el estado actual de la tarea más el JSON de estado de inicio automático más reciente
 - `scripts/test_autostart.ps1`
-  - runs the same boot orchestration logic without rebooting
+  - ejecuta la misma lógica de orquestación de arranque sin reiniciar
 - `scripts/start_on_boot.ps1`
-  - orchestrates Telegram and runtime startup
+  - orquesta el inicio de Telegram y el runtime
 - `scripts/start_telegram_if_ready.ps1`
-  - waits for network, prevents duplicate Telegram instances, starts the control bot
+  - espera a que haya red, evita instancias duplicadas de Telegram, inicia el bot de control
 - `scripts/start_demo_if_ready.ps1`
-  - reads the saved mode, blocks `REAL`, waits for readiness, then starts the selected runtime
+  - lee el modo guardado, bloquea `REAL`, espera la preparación, luego inicia el runtime seleccionado
 
-## Startup flow
+## Flujo de Inicio
 
-After Windows sign-in:
+Después del inicio de sesión en Windows:
 
-1. `XM MT5 Bot - Telegram Control` starts first.
-2. It waits for basic network readiness.
-3. It removes stale Telegram PID state and skips if one live control bot already exists.
-4. It starts the Telegram control bot and confirms the live PID file.
-5. `XM MT5 Bot - Runtime Autostart` starts after a longer delay.
-6. It reads `data/control_center/runtime_mode_state.json`.
-7. If the selected mode is `REAL`, it records `BLOCKED_REAL_LOCKED` and does not start trading.
-8. If the selected mode is `DEMO` or `PAPER`, it waits for prerequisites with bounded retry and backoff.
-9. For `DEMO`, it checks:
-   - network
-   - MT5 login/connectivity
-   - bridge inbound/outbound paths
-   - local control health
-   - duplicate runtime guard
-10. It starts the runtime through local control with `/start-demo`, preserving the existing bounded startup path.
+1. `XM MT5 Bot - Telegram Control` se inicia primero.
+2. Espera a que haya conectividad de red básica.
+3. Elimina el estado PID obsoleto de Telegram y omite si ya existe un bot de control activo.
+4. Inicia el bot de control de Telegram y confirma el archivo PID activo.
+5. `XM MT5 Bot - Runtime Autostart` se inicia después de un retraso mayor.
+6. Lee `data/control_center/runtime_mode_state.json`.
+7. Si el modo seleccionado es `REAL`, registra `BLOCKED_REAL_LOCKED` y no inicia el trading.
+8. Si el modo seleccionado es `DEMO` o `PAPER`, espera los requisitos previos con reintentos acotados y retroceso.
+9. Para `DEMO`, comprueba:
+   - red
+   - inicio de sesión/conectividad de MT5
+   - rutas de entrada/salida del puente
+   - salud del control local
+   - guarda de runtime duplicado
+10. Inicia el runtime a través del control local con `/start-demo`, preservando la ruta de inicio acotada existente.
 
-## Persistence restored after reboot
+## Estado Restaurado Tras Reinicio
 
-Autostart relies on the normal persisted state already used by the control plane:
+El inicio automático se basa en el estado persistido normal ya usado por el plano de control:
 
-- current mode: `data/control_center/runtime_mode_state.json`
-- managed process state: `data/control_center/process_state.json`
-- daily risk state: `data/daily_pnl_state.json`
-- autostart status: `data/control_center/autostart_status.json`
+- modo actual: `data/control_center/runtime_mode_state.json`
+- estado del proceso gestionado: `data/control_center/process_state.json`
+- estado de riesgo diario: `data/daily_pnl_state.json`
+- estado de inicio automático: `data/control_center/autostart_status.json`
 
-That means a reboot preserves:
+Esto significa que un reinicio preserva:
 
-- selected mode if it is `DEMO` or `PAPER`
-- daily target/loss settings
-- allowed symbols today
-- operator-visible mode and status
+- el modo seleccionado si es `DEMO` o `PAPER`
+- la configuración de objetivo/límite diario
+- los símbolos permitidos hoy
+- el modo y estado visibles por el operador
 
-## Logs and status
+## Registros y Estado
 
-Autostart writes:
+El inicio automático escribe:
 
-- status JSON: `data/control_center/autostart_status.json`
-- event log: `logs/control_center/autostart/autostart_events.jsonl`
-- Telegram stdout/stderr:
+- JSON de estado: `data/control_center/autostart_status.json`
+- registro de eventos: `logs/control_center/autostart/autostart_events.jsonl`
+- stdout/stderr de Telegram:
   - `logs/control_center/autostart/telegram_control_bot.stdout.log`
   - `logs/control_center/autostart/telegram_control_bot.stderr.log`
 
-Telegram and local `Modo actual` / `Estado` surface a concise autostart summary when present.
+Telegram y `Modo actual` / `Estado` local muestran un resumen conciso del inicio automático cuando está disponible.
 
-## Commands
+## Comandos
 
-Install or recreate tasks:
+Instalar o recrear tareas:
 
 ```powershell
-cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
+cd C:\Users\<tu-usuario>\bugbounty\xm-mt5-trading-platform
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\install_autostart_tasks.ps1 -Recreate
 ```
 
-Remove tasks:
+Eliminar tareas:
 
 ```powershell
-cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
+cd C:\Users\<tu-usuario>\bugbounty\xm-mt5-trading-platform
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\remove_autostart_tasks.ps1
 ```
 
-Show task status:
+Ver estado de tareas:
 
 ```powershell
-cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
+cd C:\Users\<tu-usuario>\bugbounty\xm-mt5-trading-platform
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\show_autostart_task_status.ps1
 ```
 
-Test the full autostart path without reboot:
+Probar la ruta completa de inicio automático sin reiniciar:
 
 ```powershell
-cd C:\Users\<your-username>\bugbounty\xm-mt5-trading-platform
+cd C:\Users\<tu-usuario>\bugbounty\xm-mt5-trading-platform
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test_autostart.ps1
 ```
 
-## Remaining manual requirements
+## Requisitos Manuales Restantes
 
-- MT5 must still be able to reconnect to the intended demo terminal profile.
-- If `XM_MT5_PATH` is configured, the runtime autostart can launch the terminal process when missing.
-- `REAL` remains manual-only:
-  - no automatic trading startup
-  - local unlock still required
-  - Telegram control may run, but operator intervention is required before any real-mode trading start
+- MT5 todavía debe poder reconectarse al perfil de terminal demo previsto.
+- Si `XM_MT5_PATH` está configurado, el inicio automático del runtime puede lanzar el proceso del terminal cuando no está presente.
+- `REAL` sigue siendo solo manual:
+  - sin inicio de trading automático
+  - todavía se requiere desbloqueo local
+  - el control de Telegram puede ejecutarse, pero se requiere intervención del operador antes de cualquier inicio del modo real

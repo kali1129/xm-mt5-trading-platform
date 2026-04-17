@@ -1,10 +1,10 @@
-# OpenClaw Command Center (Legacy)
+# Centro de Comandos OpenClaw (Legacy)
 
-This document is retained only as a legacy decoupling placeholder.
+Este documento se conserva únicamente como marcador de posición de desacoplamiento legacy.
 
-OpenClaw is no longer a runtime dependency for the MT5 trading bot. The active operator control layer is now the local internal command center.
+OpenClaw ya no es una dependencia de runtime para el bot de trading MT5. La capa de control activa del operador es ahora el centro de control interno local.
 
-Use:
+Usa:
 
 - [local-command-center.md](local-command-center.md)
 - [telegram-command-center.md](telegram-command-center.md)

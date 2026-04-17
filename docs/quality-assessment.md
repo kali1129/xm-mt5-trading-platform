@@ -1,26 +1,26 @@
-# Quality Assessment
+# Evaluación de Calidad
 
-## Purpose
+## Propósito
 
-This scorecard evaluates supervised DEMO quality for the XM MT5 bot without making any profitability claim.
+Esta tarjeta de puntuación evalúa la calidad de DEMO supervisada para el bot XM MT5 sin hacer ninguna afirmación de rentabilidad.
 
-It measures:
+Mide:
 
-- Telegram control quality
-- runtime stability
-- safety and gating quality
-- analysis and fallback quality
-- execution-path quality
-- operator visibility
-- supervised DEMO trading behavior
+- calidad del control de Telegram
+- estabilidad del runtime
+- calidad de seguridad y bloqueo
+- calidad de análisis y respaldo
+- calidad de la ruta de ejecución
+- visibilidad del operador
+- comportamiento de trading supervisado en DEMO
 
-It does not measure:
+No mide:
 
-- profitability
-- expectancy
-- strategy edge
+- rentabilidad
+- expectativa
+- ventaja de la estrategia
 
-## Commands
+## Comandos
 
 PowerShell:
 
@@ -34,56 +34,56 @@ Python:
 .\.venv\Scripts\python.exe .\scripts\run_quality_assessment.py --mode live
 ```
 
-JSON output:
+Salida JSON:
 
 ```powershell
 .\.venv\Scripts\python.exe .\scripts\run_quality_assessment.py --mode live --json
 ```
 
-## Outputs
+## Salidas
 
-The assessment prints:
+La evaluación imprime:
 
-- category score from `0.0` to `10.0`
-- strengths
-- weaknesses
-- blockers
-- recommended next actions
-- overall rating
-- unattended readiness
+- puntuación de categoría de `0.0` a `10.0`
+- fortalezas
+- debilidades
+- bloqueadores
+- próximas acciones recomendadas
+- calificación general
+- preparación para operación desatendida
 
-It also writes artifacts to:
+También escribe artefactos en:
 
 - `logs/<mode>/quality_assessments/quality_assessment_<timestamp>.json`
 - `logs/<mode>/quality_assessments/quality_assessment_<timestamp>.txt`
 
-## Ratings
+## Calificaciones
 
-Overall rating:
+Calificación general:
 
 - `NOT READY`
 - `SUPERVISED DEMO READY`
 - `DEMO STRONG`
 
-Separate unattended readiness:
+Preparación para operación desatendida separada:
 
 - `NOT READY FOR UNATTENDED`
 - `SUPERVISED DEMO READY`
 
-## Evidence sources
+## Fuentes de evidencia
 
-The scorecard reuses live repo evidence instead of subjective impressions:
+La tarjeta de puntuación reutiliza evidencia del repositorio en vivo en lugar de impresiones subjetivas:
 
 - `run_self_check.py`
 - `validate_demo_operation.py`
-- control-center normalized views
-- Telegram menu wiring
-- Task Scheduler autostart state
-- live runtime process state
-- latest bridge/runtime artifacts
+- vistas normalizadas del centro de control
+- configuración del menú de Telegram
+- estado de inicio automático del Programador de Tareas
+- estado del proceso de runtime en vivo
+- últimos artefactos de puente/runtime
 
-## Interpretation
+## Interpretación
 
-- High score means the bot is operationally well-controlled for supervised DEMO use.
-- High score does not imply profitable trading.
-- Reduced-risk posture can still score well if it is coherent, symbol-aware, and not falsely hard-blocking.
+- Una puntuación alta significa que el bot está bien controlado operacionalmente para uso en DEMO supervisado.
+- Una puntuación alta no implica trading rentable.
+- Una postura de riesgo reducido todavía puede obtener buena puntuación si es coherente, consciente del símbolo y no bloquea falsamente de forma rígida.
